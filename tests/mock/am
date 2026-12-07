@@ -1,0 +1,4 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+printf '%s\n' "am $*" >>"$STATE/am.log"
+exit 0

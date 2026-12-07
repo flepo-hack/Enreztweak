@@ -1,0 +1,4 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+printf '%s\n' "cmd $*" >>"$STATE/cmd.log"
+exit 0

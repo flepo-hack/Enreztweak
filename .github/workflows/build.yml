@@ -1,0 +1,74 @@
+name: build
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y shellcheck zip
+
+      - name: ShellCheck
+        run: |
+          find module tools tests -type f \( -name '*.sh' -o -name 'et' -o -name 'iris' -o -name 'api' -o -path '*/tests/mock/*' \) -print0 \
+            | xargs -0 shellcheck -S warning -s sh
+
+      - name: Offline tests
+        run: python3 tests/run_tests.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - name: WebUI dependencies
+        run: cd tests && npm ci --no-audit --no-fund
+
+      - name: WebUI test (headless Chromium)
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then
+            export CHROMIUM_PATH=/usr/bin/google-chrome
+          elif [ -x /usr/bin/chromium ]; then
+            export CHROMIUM_PATH=/usr/bin/chromium
+          fi
+          node tests/webui.mjs
+
+      - name: Build module ZIP
+        run: sh tools/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnreZ-Tweaks
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: sh tools/build.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --generate-notes

@@ -1,0 +1,21 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+out=""; url=""; prev=""; drain=0
+for a in "$@"; do
+    [ "$prev" = "-o" ] && out=$a
+    case "$a" in
+        http*) url=$a ;;
+        *@-*|*post-file=-*) drain=1 ;;
+    esac
+    prev=$a
+done
+[ "$drain" = 1 ] && cat >/dev/null 2>&1
+if [ -n "$out" ]; then
+    cp "$STATE/download.bin" "$out" 2>/dev/null || printf 'dummy' >"$out"
+    exit 0
+fi
+case "$url" in
+    *mock-chat*) cat "$STATE/chat.json" ;;
+    *html.duckduckgo.com*|*lite.duckduckgo.com*) cat "$STATE/ddg.html" ;;
+    *) printf '{}\n' ;;
+esac

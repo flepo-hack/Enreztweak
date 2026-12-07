@@ -1,0 +1,70 @@
+# Known game packages. One package per line. A trailing * is a glob.
+# Users can add their own in /data/adb/enreztweak/games.txt.
+com.tencent.ig|PUBG Mobile
+com.pubg.imobile|PUBG Mobile
+com.pubg.krmobile|PUBG Mobile
+com.rekoo.pubgm|PUBG Mobile
+com.miHoYo.GenshinImpact|Genshin Impact
+com.miHoYo.hkrpg|Honkai: Star Rail
+com.miHoYo.bh3|Honkai Impact 3rd
+com.activision.callofduty.shooter|Call of Duty Mobile
+com.garena.game.codm|Call of Duty Mobile
+com.dts.freefireth|Free Fire
+com.dts.freefiremax|Free Fire Max
+com.mojang.minecraftpe|Minecraft
+com.roblox.client|Roblox
+com.supercell.clashofclans|Clash of Clans
+com.supercell.clashroyale|Clash Royale
+com.supercell.brawlstars|Brawl Stars
+com.epicgames.fortnite|Fortnite
+com.ea.gp.apexlegendsmobilefps|Apex Legends Mobile
+com.mobile.legends|Mobile Legends
+com.riotgames.league.wildrift|Wild Rift
+com.riotgames.league.wildrifttw|Wild Rift TW
+com.pokemon.pokemontcgp|Pokemon TCG Pocket
+com.nianticlabs.pokemongo|Pokemon GO
+com.innersloth.spacemafia|Among Us
+com.kiloo.subwaysurf|Subway Surfers
+com.imangi.templerun2|Temple Run 2
+com.king.candycrushsaga|Candy Crush Saga
+com.rovio.baba|Angry Birds
+com.fingersoft.hillclimb|Hill Climb Racing
+com.ea.games.nfs13_na|Need for Speed
+com.ea.gp.fifamobile|FIFA Mobile
+com.konami.pesam|eFootball
+com.firsttouchgames.dls7|Dream League Soccer
+com.miniclip.eightballpool|8 Ball Pool
+com.ludo.king|Ludo King
+com.mobilityware.solitaire|Solitaire
+com.matteljv.uno|UNO
+com.zeptolab.ctr2.f2p.google|Cut the Rope
+com.outfit7.mytalkingtom2|Talking Tom
+com.gameloft.android.ANMP.GloftA9HM|Asphalt 9
+com.gameloft.android.ANMP.GloftA8HM|Asphalt 8
+com.ea.gp.pvz2|Plants vs Zombies 2
+com.kingdomrush|Kingdom Rush
+com.playrix.homescapes|Homescapes
+com.playrix.gardenscapes|Gardenscapes
+com.wooga.junes_journey|June's Journey
+com.zynga.livepoker|Zynga Poker
+com.skgames.trafficrider|Traffic Rider
+com.skgames.trafficracer|Traffic Racer
+com.carxtech.sr|CarX Street
+com.carxtech.highway|CarX Highway Racing
+com.bhkt.pubg|PUBG variant
+com.tencent.tmgp.pubgmhd|PUBG Mobile HD
+com.tencent.tmgp.sgame|Honor of Kings
+com.netease.g78na.gb|Identity V
+com.netease.l10|Racing Master
+com.netease.pm02|Naraka Mobile
+com.hypergryph.arknights|Arknights
+com.YoStarEN.Arknights|Arknights EN
+com.miHoYo.zenlesszonezero|Zenless Zone Zero
+com.kurogame.wutheringwaves|Wuthering Waves
+com.HoYoverse.hkrpgoversea|Honkai: Star Rail
+com.papegames.nn4|Shining Nikki
+com.bilibili.azurlane|Azur Lane
+com.YoStarJP.AzurLane|Azur Lane JP
+com.nexon.bluearchive|Blue Archive
+com.miHoYo.ys.mi|Genshin Impact (Mi)
+com.miHoYo.ys|Genshin Impact (CN)

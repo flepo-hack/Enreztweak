@@ -1,0 +1,202 @@
+#!/system/bin/sh
+# Terminal UI used by the Magisk Action button.
+# shellcheck shell=sh
+set -u
+
+_BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+# shellcheck source=et-common.sh
+. "${_BIN}/et-common.sh"
+
+C_R=$(printf '\033[0m')
+C_B=$(printf '\033[1m')
+C_GRN=$(printf '\033[32m')
+C_CYA=$(printf '\033[36m')
+
+et_ui_clear() {
+    printf '\033[2J\033[H'
+}
+
+et_ui_pause() {
+    printf '\nPress Enter to continue...'
+    read -r _x
+}
+
+et_ui_header() {
+    et_config_load
+    _temp=$(et_temp_max)
+    _bat=$(et_battery_pct)
+    _fg=$(et_foreground_package)
+    _game=no
+    [ -n "$_fg" ] && et_is_game "$_fg" && _game=yes
+    printf '%s%s %s%s  %s\n' "$C_B" "$ET_NAME" "$ET_VERSION" "$C_R" "$(et_soc_name)"
+    printf '%sROM%s %s   %sroot%s %s   %sprofile%s %s\n' \
+        "$C_CYA" "$C_R" "$(et_rom_name)" "$C_CYA" "$C_R" "$(et_root_name)" "$C_CYA" "$C_R" "$PROFILE"
+    printf '%seffective%s %s/%s %s%%   %stemp%s %sC   %sbattery%s %s%%   %sgame%s %s\n' \
+        "$C_CYA" "$C_R" "$(et_state_get effective.profile '?')" "$(et_state_get effective.state '?')" \
+        "$(et_state_get effective.cap '?')" "$C_CYA" "$C_R" "$_temp" "$C_CYA" "$C_R" "$_bat" "$C_CYA" "$C_R" "$_game"
+    printf '%s\n' '------------------------------------------------------------'
+}
+
+et_ui_main() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf '  1) Performance   full power (max CPU/GPU)\n'
+        printf '  2) Smart         idle saves, apps 70%%, game 100%%  %s(recommended)%s\n' "$C_GRN" "$C_R"
+        printf '  3) Balanced      idle saves, apps 70%%, game 90%%\n'
+        printf '  4) Battery       cap 50%%, powersave\n'
+        printf '  5) Gaming        game 100%%, lighter idle\n'
+        printf '  6) Custom caps\n'
+        printf '%s\n' '------------------------------------------------------------'
+        printf '  7) Free RAM now (safe background kill)\n'
+        printf '  8) Debloat\n'
+        printf '  9) iPhone-style font / emoji\n'
+        printf ' 10) Dynamic Island\n'
+        printf ' 11) Iris AI\n'
+        printf ' 12) Compatibility report\n'
+        printf ' 13) Restore stock values and stop\n'
+        printf ' 14) Self-test\n'
+        printf '  0) Exit\n'
+        printf '\nchoice> '
+        read -r _c || break
+        case "$_c" in
+            1) sh "${_BIN}/et" profile performance; et_ui_pause ;;
+            2) sh "${_BIN}/et" profile smart; et_ui_pause ;;
+            3) sh "${_BIN}/et" profile balanced; et_ui_pause ;;
+            4) sh "${_BIN}/et" profile battery; et_ui_pause ;;
+            5) sh "${_BIN}/et" profile gaming; et_ui_pause ;;
+            6) et_ui_custom ;;
+            7) sh "${_BIN}/et-ram.sh" free; et_ui_pause ;;
+            8) et_ui_debloat ;;
+            9) et_ui_font ;;
+            10) et_ui_island ;;
+            11) et_ui_iris ;;
+            12) sh "${_BIN}/et-detect.sh" report; et_ui_pause ;;
+            13)
+                printf 'Restore every tweak and stop the daemon? [y/N]: '
+                read -r _a
+                case "$_a" in [Yy]*) sh "${_BIN}/et" restore ;; *) printf 'Cancelled.\n' ;; esac
+                et_ui_pause ;;
+            14) sh "${_BIN}/et" selftest; et_ui_pause ;;
+            0|q|Q) break ;;
+            *) ;;
+        esac
+    done
+}
+
+et_ui_custom() {
+    et_ui_clear
+    et_config_load
+    printf 'Custom caps (percent of the kernel maximum)\n\n'
+    printf 'Idle [%s]: ' "$CUSTOM_IDLE_CAP"; read -r _i
+    printf 'Normal app [%s]: ' "$CUSTOM_LOAD_CAP"; read -r _l
+    printf 'Game [%s]: ' "$CUSTOM_GAME_CAP"; read -r _g
+    sh "${_BIN}/et" custom "${_i:-$CUSTOM_IDLE_CAP}" "${_l:-$CUSTOM_LOAD_CAP}" "${_g:-$CUSTOM_GAME_CAP}"
+    et_ui_pause
+}
+
+et_ui_debloat() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Debloat (default action is reversible disable)\n\n'
+        printf '  1) List installed safe packages\n'
+        printf '  2) List full catalog\n'
+        printf '  3) Disable all safe packages\n'
+        printf '  4) Disable safe + caution packages\n'
+        printf '  5) Pick packages interactively\n'
+        printf '  6) Restore everything\n'
+        printf '  7) Search catalog\n'
+        printf '  8) Stop background bloat (no disable)\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-debloat.sh" list safe; et_ui_pause ;;
+            2) sh "${_BIN}/et-debloat.sh" list catalog; et_ui_pause ;;
+            3) sh "${_BIN}/et-debloat.sh" apply safe; et_ui_pause ;;
+            4) sh "${_BIN}/et-debloat.sh" apply caution; et_ui_pause ;;
+            5) sh "${_BIN}/et-debloat.sh" pick; et_ui_pause ;;
+            6) sh "${_BIN}/et-debloat.sh" restore all; et_ui_pause ;;
+            7) printf 'search> '; read -r _q; sh "${_BIN}/et-debloat.sh" search "$_q"; et_ui_pause ;;
+            8) sh "${_BIN}/et-debloat.sh" bgstop; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_font() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Font and emoji\n\n'
+        printf '  1) Apply Inter (open SF-like font)\n'
+        printf '  2) Apply a custom TTF/OTF file\n'
+        printf '  3) Apply Twemoji (open emoji)\n'
+        printf '  4) Apply a custom Android emoji font\n'
+        printf '  5) Remove font overlay\n'
+        printf '  6) Remove emoji overlay\n'
+        printf '  7) Status\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-font.sh" apply inter; et_ui_pause ;;
+            2) printf 'Path to TTF/OTF: '; read -r _f; sh "${_BIN}/et-font.sh" apply custom "$_f"; et_ui_pause ;;
+            3) sh "${_BIN}/et-font.sh" emoji twemoji; et_ui_pause ;;
+            4) printf 'Path to Android-compatible emoji font: '; read -r _f; sh "${_BIN}/et-font.sh" emoji custom "$_f"; et_ui_pause ;;
+            5) sh "${_BIN}/et-font.sh" restore; et_ui_pause ;;
+            6) sh "${_BIN}/et-font.sh" emoji off; et_ui_pause ;;
+            7) sh "${_BIN}/et-font.sh" status; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_island() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Dynamic Island (SmartIsland, GPL-3.0)\n\n'
+        printf '  1) Install / repair\n'
+        printf '  2) Open\n'
+        printf '  3) Status\n'
+        printf '  4) Uninstall\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-island.sh" install smartisland; et_ui_pause ;;
+            2) sh "${_BIN}/et-island.sh" open; et_ui_pause ;;
+            3) sh "${_BIN}/et-island.sh" status; et_ui_pause ;;
+            4) sh "${_BIN}/et-island.sh" uninstall; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_iris() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Iris AI (on-demand, no background process)\n\n'
+        printf '  1) Setup / change provider\n'
+        printf '  2) Chat\n'
+        printf '  3) Status\n'
+        printf '  4) One question\n'
+        printf '  5) Reset history\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/iris" setup; et_ui_pause ;;
+            2) sh "${_BIN}/iris" chat ;;
+            3) sh "${_BIN}/iris" status; et_ui_pause ;;
+            4) printf 'question> '; read -r _q; sh "${_BIN}/iris" ask "$_q"; et_ui_pause ;;
+            5) sh "${_BIN}/iris" reset; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+if [ ! -t 0 ]; then
+    sh "${_BIN}/et" status
+    exit 0
+fi
+et_ui_main

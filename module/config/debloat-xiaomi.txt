@@ -1,0 +1,15 @@
+# Xiaomi MIUI / HyperOS
+com.miui.analytics|safe|telemetry|MIUI analytics
+com.miui.msa.global|safe|ads|MSA ad service
+com.xiaomi.mipicks|safe|ads|GetApps recommendations
+com.miui.videoplayer|safe|media|Mi Video
+com.miui.player|safe|media|Mi Music
+com.xiaomi.glgm|safe|services|GLGM service
+com.miui.cloudservice|caution|cloud|Mi Cloud
+com.mi.globalbrowser|caution|browser|Mi Browser
+com.xiaomi.midrop|caution|files|Mi Drop / ShareMe
+com.miui.cleanmaster|caution|cleaner|Mi Cleaner
+com.miui.securitycenter|never|core|Security Center
+com.miui.securityadd|never|core|Security add-on
+com.miui.home|never|core|MIUI launcher
+com.android.mms|never|core|Messaging

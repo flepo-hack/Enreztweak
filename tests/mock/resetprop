@@ -1,0 +1,4 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+printf '%s\n' "resetprop $*" >>"$STATE/resetprop.log"
+exit 0

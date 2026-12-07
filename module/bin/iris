@@ -1,0 +1,377 @@
+#!/system/bin/sh
+# Iris — a tiny, on-demand assistant. No daemon, no wake lock, no bundled key.
+# shellcheck shell=sh
+set -u
+
+_BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+# shellcheck source=et-common.sh
+. "${_BIN}/et-common.sh"
+
+ET_IRIS_DIR="${ET_DATA}/iris"
+ET_IRIS_HIST="${ET_IRIS_DIR}/history"
+ET_IRIS_CONF="${ET_DATA}/iris.conf"
+
+IRIS_DEFAULT_SYSTEM="You are Iris, a friendly assistant running on the user's phone. Be helpful and nice. If the answer depends on current facts, news, prices, weather, sport, or anything that may have changed recently, reply with exactly one line and nothing else: SEARCH: <short query>. You will then receive web results. Keep answers short and concrete. Say when you are not sure."
+
+et_iris_defaults() {
+    IRIS_PROVIDER=${IRIS_PROVIDER:-openrouter}
+    IRIS_MODEL=${IRIS_MODEL:-}
+    IRIS_API_KEY=${IRIS_API_KEY:-}
+    IRIS_BASE_URL=${IRIS_BASE_URL:-}
+    IRIS_SEARCH=${IRIS_SEARCH:-ddg}
+    IRIS_MAX_HISTORY=${IRIS_MAX_HISTORY:-12}
+    IRIS_SYSTEM=${IRIS_SYSTEM:-$IRIS_DEFAULT_SYSTEM}
+    case "$IRIS_PROVIDER" in
+        openai) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gpt-4o-mini; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.openai.com/v1/chat/completions ;;
+        openrouter) [ -n "$IRIS_MODEL" ] || IRIS_MODEL='meta-llama/llama-3.3-70b-instruct:free'; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://openrouter.ai/api/v1/chat/completions ;;
+        groq) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama-3.3-70b-versatile; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.groq.com/openai/v1/chat/completions ;;
+        gemini) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gemini-2.0-flash; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://generativelanguage.googleapis.com/v1beta ;;
+        ollama) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama3.2; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/api/chat ;;
+        custom) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=local-model ;;
+        *) IRIS_PROVIDER=openrouter; IRIS_MODEL='meta-llama/llama-3.3-70b-instruct:free'; IRIS_BASE_URL=https://openrouter.ai/api/v1/chat/completions ;;
+    esac
+}
+
+et_iris_load() {
+    if [ -r "$ET_IRIS_CONF" ]; then
+        # shellcheck disable=SC1090
+        . "$ET_IRIS_CONF"
+    fi
+    et_iris_defaults
+}
+
+et_iris_save() {
+    et_mkdirs
+    {
+        printf 'IRIS_PROVIDER="%s"\n' "$(printf '%s' "$IRIS_PROVIDER" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf 'IRIS_MODEL="%s"\n' "$(printf '%s' "$IRIS_MODEL" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf 'IRIS_API_KEY="%s"\n' "$(printf '%s' "$IRIS_API_KEY" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf 'IRIS_BASE_URL="%s"\n' "$(printf '%s' "$IRIS_BASE_URL" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf 'IRIS_SEARCH="%s"\n' "$IRIS_SEARCH"
+        printf 'IRIS_MAX_HISTORY="%s"\n' "$IRIS_MAX_HISTORY"
+        printf 'IRIS_SYSTEM="%s"\n' "$(printf '%s' "$IRIS_SYSTEM" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+    } >"$ET_IRIS_CONF" 2>/dev/null || true
+    chmod 600 "$ET_IRIS_CONF" 2>/dev/null || true
+}
+
+# ---- JSON helpers (no jq on a stock Android shell) -------------------------
+
+et_json_unescape() {
+    awk '
+        BEGIN {
+            for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i
+        }
+        function hexval(h,   i, c, v) {
+            v = 0
+            for (i = 1; i <= length(h); i++) {
+                c = tolower(substr(h, i, 1))
+                v = v * 16 + index("0123456789abcdef", c) - 1
+            }
+            return v
+        }
+        function addbyte(b) { out = out sprintf("\\%03o", b) }
+        function utf8(cp) {
+            if (cp < 128) { addbyte(cp) }
+            else if (cp < 2048) { addbyte(192 + int(cp / 64)); addbyte(128 + (cp % 64)) }
+            else if (cp < 65536) { addbyte(224 + int(cp / 4096)); addbyte(128 + int((cp % 4096) / 64)); addbyte(128 + (cp % 64)) }
+            else { addbyte(240 + int(cp / 262144)); addbyte(128 + int((cp % 262144) / 4096)); addbyte(128 + int((cp % 4096) / 64)); addbyte(128 + (cp % 64)) }
+        }
+        {
+            s = $0
+            out = ""
+            i = 1
+            while (i <= length(s)) {
+                c = substr(s, i, 1)
+                if (c == "\\") {
+                    n = substr(s, i + 1, 1)
+                    if (n == "n") { addbyte(10); i += 2 }
+                    else if (n == "t") { addbyte(9); i += 2 }
+                    else if (n == "r") { addbyte(13); i += 2 }
+                    else if (n == "b") { addbyte(8); i += 2 }
+                    else if (n == "f") { addbyte(12); i += 2 }
+                    else if (n == "/") { addbyte(47); i += 2 }
+                    else if (n == "\\") { addbyte(92); i += 2 }
+                    else if (n == "\"") { addbyte(34); i += 2 }
+                    else if (n == "u") {
+                        cp = hexval(substr(s, i + 2, 4))
+                        i += 6
+                        if (cp >= 55296 && cp <= 56319 && substr(s, i, 2) == "\\u") {
+                            lo = hexval(substr(s, i + 2, 4))
+                            if (lo >= 56320 && lo <= 57343) {
+                                cp = 65536 + (cp - 55296) * 1024 + (lo - 56320)
+                                i += 6
+                            }
+                        }
+                        utf8(cp)
+                    }
+                    else { if (n in ord) addbyte(ord[n]); i += 2 }
+                } else {
+                    if (c in ord) addbyte(ord[c])
+                    else out = out c
+                    i++
+                }
+            }
+            print out
+        }
+    ' | while IFS= read -r _esc; do printf '%b' "$_esc"; done
+}
+
+# Extract a string field. Greedy match is intentional: the last occurrence of
+# "content"/"text" in a provider response is the assistant answer.
+et_json_get_string() {
+    _json=$1
+    _key=$2
+    _raw=$(printf '%s' "$_json" | tr -d '\n\r' |
+        sed -n "s/.*\"${_key}\"[[:space:]]*:[[:space:]]*\"\(\([^\"\\\\]\|\\\\.\)*\)\".*/\1/p" |
+        head -n 1)
+    [ -n "$_raw" ] && printf '%s' "$_raw" | et_json_unescape
+}
+
+# ---- history ---------------------------------------------------------------
+
+et_iris_hist_add() {
+    _role=$1
+    _text=$2
+    mkdir -p "$ET_IRIS_HIST" 2>/dev/null || true
+    _n=$(find "$ET_IRIS_HIST" -name '*.role' 2>/dev/null | wc -l | tr -d ' ')
+    _n=$((_n + 1))
+    _id=$(printf '%04d' "$_n")
+    printf '%s\n' "$_role" >"${ET_IRIS_HIST}/${_id}.role"
+    printf '%s' "$_text" >"${ET_IRIS_HIST}/${_id}.content"
+}
+
+et_iris_hist_messages() {
+    _limit=${1:-12}
+    _files=$(find "$ET_IRIS_HIST" -name '*.role' 2>/dev/null | sort | tail -n "$_limit")
+    [ -n "$_files" ] || return 0
+    for _f in $_files; do
+        _id=${_f%.role}
+        _role=$(cat "$_f" 2>/dev/null)
+        _text=$(cat "${_id}.content" 2>/dev/null)
+        [ -n "$_role" ] || continue
+        printf '{"role":"%s","content":"%s"},' "$_role" "$(et_json_escape "$_text")"
+    done
+}
+
+et_iris_hist_reset() {
+    rm -rf "$ET_IRIS_HIST" 2>/dev/null || true
+    printf 'Iris history cleared.\n'
+}
+
+# ---- web search ------------------------------------------------------------
+
+et_html_strip() {
+    sed -e 's/<[^>]*>//g' \
+        -e 's/&amp;/\&/g' -e 's/&quot;/"/g' -e 's/&#x27;/'"'"'/g' \
+        -e 's/&#39;/'"'"'/g' -e 's/&lt;/</g' -e 's/&gt;/>/g' \
+        -e 's/&nbsp;/ /g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+
+et_iris_search() {
+    et_iris_load
+    case "${IRIS_SEARCH:-ddg}" in
+        off|none|no) printf 'Web search is disabled.\n'; return 1 ;;
+    esac
+    _q=$1
+    [ -n "$_q" ] || return 0
+    if [ "$IRIS_SEARCH" = "none" ]; then
+        printf 'Web search is disabled.\n'
+        return 0
+    fi
+    _enc=$(et_urlencode "$_q")
+    _html=$(et_http_get "https://html.duckduckgo.com/html/?q=${_enc}") || _html=""
+    if [ -z "$_html" ]; then
+        _html=$(et_http_get "https://lite.duckduckgo.com/lite/?q=${_enc}") || _html=""
+    fi
+    if [ -z "$_html" ]; then
+        printf 'No web results (network blocked or search engine unavailable).\n'
+        return 1
+    fi
+    printf '%s' "$_html" | tr '\n' ' ' | sed 's/<\/a>/<\/a>\n/g' |
+        grep -o 'class="result__a"[^>]*>[^<]*' |
+        sed 's/.*>//' | et_html_strip | head -n 5 | while IFS= read -r _title; do
+            [ -n "$_title" ] && printf -- '- %s\n' "$_title"
+        done
+    printf '%s' "$_html" | tr '\n' ' ' | sed 's/<\/a>/<\/a>\n/g' |
+        grep -o 'class="result__snippet"[^>]*>[^<]*' |
+        sed 's/.*>//' | et_html_strip | head -n 5 | while IFS= read -r _snip; do
+            [ -n "$_snip" ] && printf '  %s\n' "$_snip"
+        done
+}
+
+# ---- providers -------------------------------------------------------------
+
+et_iris_messages_openai() {
+    _extra=${1:-}
+    printf '{"role":"system","content":"%s"},' "$(et_json_escape "$IRIS_SYSTEM")"
+    et_iris_hist_messages "$((IRIS_MAX_HISTORY * 2))"
+    [ -n "$_extra" ] && printf '{"role":"user","content":"%s"},' "$(et_json_escape "$_extra")"
+}
+
+et_iris_request() {
+    _user=$1
+    _extra=${2:-}
+    _msgs="$(et_iris_messages_openai "$_extra"){\"role\":\"user\",\"content\":\"$(et_json_escape "$_user")\"}"
+    case "$IRIS_PROVIDER" in
+        openai|openrouter|groq|custom)
+            [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+            _body="{\"model\":\"$(et_json_escape "$IRIS_MODEL")\",\"messages\":[${_msgs}],\"temperature\":0.7,\"max_tokens\":1200}"
+            _auth="Authorization: Bearer ${IRIS_API_KEY}"
+            if [ "$IRIS_PROVIDER" = "openrouter" ]; then
+                et_http_post_json "$IRIS_BASE_URL" "$_body" \
+                    -H "$_auth" -H 'HTTP-Referer: https://github.com/flepo-hack/Enreztweak' -H 'X-Title: EnreZ Iris'
+            else
+                et_http_post_json "$IRIS_BASE_URL" "$_body" -H "$_auth"
+            fi
+            ;;
+        gemini)
+            [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+            _contents=""
+            while IFS= read -r _f; do
+                [ -n "$_f" ] || continue
+                _id=${_f%.role}
+                _role=$(cat "$_f" 2>/dev/null)
+                [ "$_role" = "assistant" ] && _role=model
+                _text=$(cat "${_id}.content" 2>/dev/null)
+                _contents="${_contents}{\"role\":\"${_role}\",\"parts\":[{\"text\":\"$(et_json_escape "$_text")\"}]},"
+            done <<EOF
+$(find "$ET_IRIS_HIST" -name '*.role' 2>/dev/null | sort | tail -n "$((IRIS_MAX_HISTORY * 2))")
+EOF
+            [ -n "$_extra" ] && _contents="${_contents}{\"role\":\"user\",\"parts\":[{\"text\":\"$(et_json_escape "$_extra")\"}]},"
+            _contents="${_contents}{\"role\":\"user\",\"parts\":[{\"text\":\"$(et_json_escape "$_user")\"}]}"
+            _body="{\"system_instruction\":{\"parts\":[{\"text\":\"$(et_json_escape "$IRIS_SYSTEM")\"}]},\"contents\":[${_contents}],\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":1200}}"
+            et_http_post_json "${IRIS_BASE_URL}/models/${IRIS_MODEL}:generateContent?key=${IRIS_API_KEY}" "$_body"
+            ;;
+        ollama)
+            _body="{\"model\":\"$(et_json_escape "$IRIS_MODEL")\",\"messages\":[${_msgs}],\"stream\":false,\"options\":{\"temperature\":0.7}}"
+            et_http_post_json "$IRIS_BASE_URL" "$_body"
+            ;;
+        *)
+            et_die "unknown provider: $IRIS_PROVIDER"
+            return 1 ;;
+    esac
+}
+
+et_iris_extract_answer() {
+    _resp=$1
+    _text=$(et_json_get_string "$_resp" "content")
+    [ -n "$_text" ] || _text=$(et_json_get_string "$_resp" "text")
+    [ -n "$_text" ] || _text=$(et_json_get_string "$_resp" "message")
+    printf '%s' "$_text"
+}
+
+et_iris_ask_once() {
+    _user=$1
+    [ -n "$_user" ] || return 0
+    et_iris_load
+    if [ "$IRIS_PROVIDER" != "ollama" ] && [ -z "$IRIS_API_KEY" ]; then
+        printf 'Iris is not configured yet. Run: iris setup\n'
+        return 1
+    fi
+
+    _resp=$(et_iris_request "$_user") || { printf 'Request failed. Check your connection and key.\n'; return 1; }
+    _ans=$(et_iris_extract_answer "$_resp")
+    if [ -z "$_ans" ]; then
+        _err=$(et_json_get_string "$_resp" "message")
+        [ -z "$_err" ] && _err=$(et_json_get_string "$_resp" "error")
+        printf 'Iris got no answer. %s\n' "${_err:-Raw response: $_resp}"
+        return 1
+    fi
+
+    _q=$(printf '%s' "$_ans" | sed -n 's/^SEARCH:[[:space:]]*//p' | head -n 1)
+    if [ -n "$_q" ]; then
+        printf '[searching: %s]\n' "$_q" >&2
+        _results=$(et_iris_search "$_q") || _results=""
+        _ctx="Web search results for \"${_q}\":
+${_results}
+
+Answer the user's question using these results. If they are not enough, say so."
+        _resp=$(et_iris_request "$_user" "$_ctx") || { printf 'Search follow-up failed.\n'; return 1; }
+        _ans=$(et_iris_extract_answer "$_resp")
+    fi
+
+    et_iris_hist_add user "$_user"
+    et_iris_hist_add assistant "$_ans"
+    printf '%s\n' "$_ans"
+}
+
+et_iris_setup() {
+    printf '\nIris setup\n'
+    printf '  1) OpenRouter (free models, one key)  [default]\n'
+    printf '  2) OpenAI\n'
+    printf '  3) Groq (fast free tier)\n'
+    printf '  4) Google Gemini\n'
+    printf '  5) Ollama on this phone or LAN (no key, unlimited)\n'
+    printf '  6) Custom OpenAI-compatible endpoint\n'
+    printf 'Choose [1-6]: '
+    read -r _p
+    case "${_p:-1}" in
+        1) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
+        2) IRIS_PROVIDER=openai; _dm=gpt-4o-mini ;;
+        3) IRIS_PROVIDER=groq; _dm=llama-3.3-70b-versatile ;;
+        4) IRIS_PROVIDER=gemini; _dm=gemini-2.0-flash ;;
+        5) IRIS_PROVIDER=ollama; _dm=llama3.2 ;;
+        6) IRIS_PROVIDER=custom; _dm=local-model ;;
+        *) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
+    esac
+    printf 'Model [%s]: ' "$_dm"
+    read -r _m
+    IRIS_MODEL=${_m:-$_dm}
+    if [ "$IRIS_PROVIDER" = "ollama" ]; then
+        IRIS_API_KEY=""
+        printf 'Ollama URL [http://127.0.0.1:11434/api/chat]: '
+        read -r _u
+        IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/api/chat}
+        printf 'Ollama runs locally, so usage is unlimited. Start it with: ollama serve\n'
+    else
+        printf 'API key (input is visible; paste carefully): '
+        read -r IRIS_API_KEY
+        if [ "$IRIS_PROVIDER" = "custom" ]; then
+            printf 'Endpoint URL: '
+            read -r IRIS_BASE_URL
+        fi
+    fi
+    printf 'Enable web search? [Y/n]: '
+    read -r _s
+    case "${_s:-Y}" in [Nn]*) IRIS_SEARCH=none ;; *) IRIS_SEARCH=ddg ;; esac
+    IRIS_MAX_HISTORY=12
+    IRIS_SYSTEM=$IRIS_DEFAULT_SYSTEM
+    et_iris_save
+    printf 'Saved to %s (mode 600). Test with: iris ask "hello"\n' "$ET_IRIS_CONF"
+}
+
+et_iris_status() {
+    et_iris_load
+    _key="not set"
+    [ -n "$IRIS_API_KEY" ] && _key="set (${#IRIS_API_KEY} chars)"
+    printf 'provider=%s\nmodel=%s\nendpoint=%s\napi_key=%s\nsearch=%s\nhistory=%s\nconfig=%s\n' \
+        "$IRIS_PROVIDER" "$IRIS_MODEL" "$IRIS_BASE_URL" "$_key" "$IRIS_SEARCH" \
+        "$(find "$ET_IRIS_HIST" -name '*.role' 2>/dev/null | wc -l | tr -d ' ')" "$ET_IRIS_CONF"
+}
+
+et_iris_chat() {
+    et_iris_load
+    printf 'Iris (%s/%s). /exit, /reset, /status, /search <q>\n' "$IRIS_PROVIDER" "$IRIS_MODEL"
+    while :; do
+        printf 'you> '
+        read -r _line || break
+        case "$_line" in
+            '') continue ;;
+            /exit|/quit) break ;;
+            /reset) et_iris_hist_reset; continue ;;
+            /status) et_iris_status; continue ;;
+            /search\ *) et_iris_search "${_line#/search }"; continue ;;
+        esac
+        et_iris_ask_once "$_line"
+    done
+}
+
+case "${1:-chat}" in
+    ask) shift; et_iris_ask_once "$*" ;;
+    chat) et_iris_chat ;;
+    setup) et_iris_setup ;;
+    status) et_iris_status ;;
+    reset) et_iris_hist_reset ;;
+    search) shift; et_iris_search "$*" ;;
+    *) printf 'usage: iris [ask <text>|chat|setup|status|reset|search <query>]\n' ;;
+esac

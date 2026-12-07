@@ -1,0 +1,4 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+printf '%s\n' "monkey $*" >>"$STATE/monkey.log"
+exit 0

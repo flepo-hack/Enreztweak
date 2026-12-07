@@ -1,0 +1,12 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+fg=$(cat "$STATE/foreground" 2>/dev/null || printf 'com.example.app')
+case "$1 $2" in
+    "activity activities") printf '  topResumedActivity=ActivityRecord{1a2b3c u0 %s/%s.MainActivity t123}\n' "$fg" "$fg" ;;
+    "window mCurrentFocus"|"window ") printf '  mCurrentFocus=Window{abc u0 %s/%s.MainActivity}\n' "$fg" "$fg" ;;
+    "power ") printf '  mWakefulness=Awake\n' ;;
+    "battery ") printf '  level: 80\n' ;;
+    "deviceidle ") printf '  mState=ACTIVE\n' ;;
+    "package "*) printf '    versionName=7.6.0\n' ;;
+    *) exit 0 ;;
+esac

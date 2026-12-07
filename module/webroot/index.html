@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>EnreZ Tweaks</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand"><span class="brand-dot"></span> EnreZ</div>
+      <div id="pill" class="pill"><span class="pill-dot"></span><span id="pill-text">connecting</span></div>
+    </div>
+    <h1>Tweaks</h1>
+    <p id="device" class="sub">reading device…</p>
+    <div class="stats">
+      <div class="stat"><span id="stat-cap">—</span><small>CPU cap</small></div>
+      <div class="stat"><span id="stat-temp">—</span><small>temp</small></div>
+      <div class="stat"><span id="stat-batt">—</span><small>battery</small></div>
+      <div class="stat"><span id="stat-ram">—</span><small>free RAM</small></div>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="view" data-view="home">
+      <div class="card">
+        <div class="card-head"><h2>Profile</h2><span class="hint" id="effective">—</span></div>
+        <div class="profiles" id="profiles">
+          <button class="profile" data-profile="performance"><b>Performance</b><small>full power</small></button>
+          <button class="profile" data-profile="smart"><b>Smart</b><small>idle saves · apps 70% · game 100%</small></button>
+          <button class="profile" data-profile="balanced"><b>Balanced</b><small>idle saves · game 90%</small></button>
+          <button class="profile" data-profile="battery"><b>Battery</b><small>cap 50%</small></button>
+          <button class="profile" data-profile="gaming"><b>Gaming</b><small>game 100%</small></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Quick actions</h2></div>
+        <div class="grid2">
+          <button class="action" data-action="ram-free"><span class="ico">◐</span><b>Free RAM</b><small>kill cached apps</small></button>
+          <button class="action" data-action="ram-trim"><span class="ico">✦</span><b>Trim storage</b><small>fstrim</small></button>
+          <button class="action" data-action="report"><span class="ico">⌁</span><b>Report</b><small>compatibility</small></button>
+          <button class="action danger" data-action="panic"><span class="ico">!</span><b>Panic restore</b><small>stock values</small></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Live state</h2><span class="hint" id="daemon">—</span></div>
+        <dl class="kv" id="live"></dl>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>CPU clusters</h2></div>
+        <div id="clusters" class="clusters"></div>
+      </div>
+    </section>
+
+    <section class="view" data-view="tune" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Custom caps</h2><span class="hint">percent of kernel max</span></div>
+        <label class="slider"><span>Idle</span><output id="out-idle">40%</output>
+          <input type="range" id="cap-idle" min="10" max="100" step="5" value="40"></label>
+        <label class="slider"><span>Normal app</span><output id="out-load">70%</output>
+          <input type="range" id="cap-load" min="10" max="100" step="5" value="70"></label>
+        <label class="slider"><span>Game</span><output id="out-game">100%</output>
+          <input type="range" id="cap-game" min="10" max="100" step="5" value="100"></label>
+        <button class="btn primary wide" data-action="apply-custom">Apply custom profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Switches</h2></div>
+        <label class="switch-row"><span>Auto switch profiles<small>idle / app / game</small></span>
+          <input type="checkbox" id="sw-auto"><i></i></label>
+        <label class="switch-row"><span>Thermal guard<small>step down above 78 °C</small></span>
+          <input type="checkbox" id="sw-thermal"><i></i></label>
+        <label class="switch-row"><span>Vulkan UI rendering<small>experimental · reboot required</small></span>
+          <input type="checkbox" id="sw-vulkan"><i></i></label>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>GPU mode</h2></div>
+        <select id="gpu-mode" class="select">
+          <option value="auto">Auto (follow profile)</option>
+          <option value="max">Always max</option>
+          <option value="min">Always minimum</option>
+          <option value="50">Cap 50%</option>
+          <option value="70">Cap 70%</option>
+          <option value="90">Cap 90%</option>
+        </select>
+        <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <code>et vulkan off</code>, or hold Volume Down during boot for Magisk Safe Mode.</p>
+      </div>
+    </section>
+
+    <section class="view" data-view="ram" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Memory</h2><span class="hint" id="ram-total">—</span></div>
+        <div class="big" id="ram-free">—</div>
+        <p class="note">Free RAM is not a goal by itself. Android uses spare memory as cache. Use this after a heavy session, not every minute.</p>
+        <div class="row">
+          <button class="btn primary" data-action="ram-free">Free now</button>
+          <button class="btn" data-action="ram-trim">Trim</button>
+          <button class="btn" data-action="ram-status">Details</button>
+        </div>
+        <pre id="ram-detail" class="pre"></pre>
+      </div>
+    </section>
+
+    <section class="view" data-view="debloat" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Debloat</h2><span class="hint" id="deb-count">—</span></div>
+        <div class="chips" id="deb-modes">
+          <button class="chip active" data-mode="safe">Safe</button>
+          <button class="chip" data-mode="caution">Safe + caution</button>
+          <button class="chip" data-mode="installed">Everything known</button>
+        </div>
+        <input class="search" id="deb-search" placeholder="Filter packages…">
+        <div id="deb-list" class="deb-list"></div>
+        <div class="row">
+          <button class="btn primary" data-action="deb-selected">Disable selected</button>
+          <button class="btn" data-action="deb-safe">All safe</button>
+          <button class="btn" data-action="deb-restore">Restore all</button>
+          <button class="btn" data-action="deb-bgstop">Stop background</button>
+        </div>
+        <p class="note">Disable is reversible (<code>pm enable</code>). Nothing is uninstalled. Protected system packages are refused by the backend.</p>
+      </div>
+    </section>
+
+    <section class="view" data-view="look" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Font</h2><span class="hint" id="font-state">—</span></div>
+        <p class="note">Inter is an open, SF-like typeface (SIL OFL). Apple's SF Pro is proprietary and is not bundled. Reboot after applying.</p>
+        <div class="row">
+          <button class="btn primary" data-action="font-inter">Apply Inter</button>
+          <button class="btn" data-action="font-restore">Remove</button>
+        </div>
+        <input class="search" id="font-path" placeholder="or /sdcard/MyFont.ttf">
+        <button class="btn wide" data-action="font-custom">Apply custom font file</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Emoji</h2><span class="hint" id="emoji-state">—</span></div>
+        <p class="note">Twemoji is open (CC-BY 4.0). Apple Color Emoji is proprietary and uses the sbix format, which Android cannot render. The backend accepts an Android-compatible file you supply.</p>
+        <div class="row">
+          <button class="btn primary" data-action="emoji-twemoji">Apply Twemoji</button>
+          <button class="btn" data-action="emoji-off">Remove</button>
+        </div>
+        <input class="search" id="emoji-path" placeholder="or /sdcard/AndroidEmoji.ttf">
+        <button class="btn wide" data-action="emoji-custom">Apply custom emoji font</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Dynamic Island</h2><span class="hint" id="island-state">—</span></div>
+        <p class="note">Installs SmartIsland (GPL-3.0) from its official GitHub release and grants overlay, notification-listener and battery permissions. The APK is not bundled.</p>
+        <div class="row">
+          <button class="btn primary" data-action="island-install">Install / repair</button>
+          <button class="btn" data-action="island-open">Open</button>
+          <button class="btn danger" data-action="island-uninstall">Uninstall</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="iris" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Iris AI</h2><span class="hint" id="iris-state">—</span></div>
+        <p class="note">Iris runs only when you ask. No background process, no wake lock. Configure a provider once in a terminal: <code>su -c /data/adb/enreztweak/iris setup</code>. Local Ollama is unlimited; cloud providers have their own quota.</p>
+        <textarea id="iris-q" class="search" rows="3" placeholder="Ask Iris something…"></textarea>
+        <button class="btn primary wide" data-action="iris-ask">Ask</button>
+        <pre id="iris-a" class="pre"></pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Providers</h2></div>
+        <dl class="kv">
+          <dt>OpenRouter</dt><dd>free models, one key</dd>
+          <dt>OpenAI / Groq</dt><dd>your key, fast</dd>
+          <dt>Gemini</dt><dd>your key</dd>
+          <dt>Ollama</dt><dd>local, no key, unlimited</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="view" data-view="report" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Compatibility report</h2><button class="btn small" data-action="report">Refresh</button></div>
+        <pre id="report" class="pre tall">—</pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Log</h2><button class="btn small" data-action="log">Refresh</button></div>
+        <pre id="log" class="pre tall">—</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-tab="home"><span>⌂</span>Home</button>
+    <button class="tab" data-tab="tune"><span>⚙</span>Tune</button>
+    <button class="tab" data-tab="ram"><span>◐</span>RAM</button>
+    <button class="tab" data-tab="debloat"><span>▤</span>Debloat</button>
+    <button class="tab" data-tab="look"><span>✦</span>Look</button>
+    <button class="tab" data-tab="iris"><span>✳</span>Iris</button>
+  </nav>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <h3 id="modal-title">Confirm</h3>
+    <p id="modal-text"></p>
+    <div class="row">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn danger" id="modal-ok">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

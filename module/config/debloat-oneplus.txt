@@ -1,0 +1,46 @@
+# OnePlus / OPPO / Realme (OxygenOS, ColorOS, Realme UI)
+com.oplus.ocloud|safe|telemetry|OPPO cloud sync
+com.oplus.obrain|safe|telemetry|Oplus telemetry/AI data
+com.oplus.smartengine|safe|telemetry|Smart engine analytics
+com.oplus.cosa|safe|telemetry|Oplus COSA analytics
+com.oplus.statistics|safe|telemetry|Usage statistics
+com.oplus.logkit|safe|telemetry|Log kit
+com.oplus.diagnose|safe|telemetry|Diagnostics
+com.oplus.upgradeguide|safe|telemetry|Upgrade guide
+com.oplus.nas|safe|telemetry|Network analytics
+com.oneplus.diagnosemanager|safe|telemetry|OnePlus diagnostics
+com.oneplus.opbugreportlite|safe|telemetry|Bug report lite
+com.oneplus.factorymode|safe|factory|Factory mode
+com.oneplus.factorymode.specialtest|safe|factory|Factory test
+com.oneplus.bttestmode|safe|factory|Bluetooth test mode
+com.oem.oemlogkit|safe|telemetry|OEM log kit
+net.oneplus.odm|safe|telemetry|OnePlus data mining
+net.oneplus.odm.provider|safe|telemetry|OnePlus data mining provider
+cn.oneplus.oem_tcma|safe|telemetry|China telemetry
+com.tencent.soter.soterserver|caution|payments|Tencent SOTER (WeChat pay)
+com.oneplus.twspods|caution|accessory|OnePlus earbuds support
+com.oplus.healthservice|caution|health|Health service
+com.oplus.melody|caution|accessory|Oplus earbuds
+com.oplus.cast|caution|cast|Screen cast
+com.oplus.eid|caution|identity|eID
+com.oplus.dfs|caution|storage|Dynamic file system
+com.oplus.sos|never|emergency|Emergency SOS
+com.oneplus.gallery|caution|media|OnePlus Gallery
+com.oneplus.filemanager|caution|files|OnePlus File Manager
+com.oneplus.account|caution|account|OnePlus account
+com.oneplus.cloud|caution|cloud|OnePlus cloud
+com.oplus.games|caution|gaming|Game Space
+com.oplus.gameassist|caution|gaming|Game Assistant
+com.oplus.aiunit|caution|ai|AI Unit
+com.oplus.aimemory|caution|ai|AI Memory
+com.oplus.launcher|never|core|Oplus launcher
+com.oneplus.launcher|never|core|OnePlus launcher
+com.oplus.securitykeyguard|never|core|Keyguard
+com.oplus.telephony|never|core|Telephony
+com.oplus.wifi|never|core|WiFi
+com.oplus.bluetooth|never|core|Bluetooth
+com.oplus.inputmethod|never|core|Oplus keyboard
+com.oplus.inputmethod.latin|never|core|Oplus keyboard
+com.android.ims|never|core|IMS
+com.android.ims.rcsservice|never|core|IMS
+com.qualcomm.qti.services.secureui|never|core|Qualcomm secure UI

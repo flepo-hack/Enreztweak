@@ -1,0 +1,19 @@
+# Samsung One UI
+com.samsung.android.app.tips|safe|tips|Tips
+com.samsung.android.kidsinstaller|safe|kids|Kids installer
+com.samsung.android.app.spage|safe|news|Samsung Free
+com.samsung.android.bixby.agent|caution|assistant|Bixby
+com.samsung.android.bixby.wakeup|caution|assistant|Bixby wakeup
+com.samsung.android.game.gamehome|caution|gaming|Game Launcher
+com.samsung.android.game.gametools|caution|gaming|Game Tools
+com.samsung.android.game.gos|caution|gaming|Game Optimizing Service
+com.sec.android.app.samsungapps|caution|store|Galaxy Store
+com.samsung.android.scloud|caution|cloud|Samsung Cloud
+com.samsung.android.smartswitchassistant|caution|migration|Smart Switch
+com.samsung.android.app.reminder|caution|productivity|Reminder
+com.samsung.android.aremoji|caution|fun|AR Emoji
+com.samsung.android.app.cocktailbarservice|never|core|Edge panel
+com.samsung.android.incallui|never|core|In-call UI
+com.samsung.android.dialer|never|core|Dialer
+com.samsung.android.messaging|never|core|Messages
+com.samsung.android.oneconnect|never|core|SmartThings

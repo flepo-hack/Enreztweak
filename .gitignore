@@ -1,0 +1,9 @@
+dist/
+tests/node_modules/
+tests/__pycache__/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+module/module.prop.orig
+.openhands/

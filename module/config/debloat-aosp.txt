@@ -1,0 +1,42 @@
+# package|risk|category|note
+# risk: safe = disable freely, caution = feature loss, never = protected
+com.android.printspooler|safe|printing|Print spooler
+com.android.bips|safe|printing|Built-in print service
+com.google.android.printservice.recommendation|safe|printing|Print service recommender
+com.google.android.apps.tachyon|safe|duo|Google Meet / Duo preload
+com.google.android.videos|safe|media|Google TV / Play Movies preload
+com.google.android.music|safe|media|Google Play Music preload
+com.google.android.apps.magazines|safe|media|Google Newsstand preload
+com.google.android.apps.books|safe|media|Google Play Books preload
+com.google.android.apps.plus|safe|social|Google+ preload
+com.google.android.apps.photos|caution|media|Google Photos; gallery backup
+com.google.android.youtube|caution|media|YouTube
+com.google.android.apps.maps|caution|navigation|Google Maps
+com.google.android.apps.docs|caution|productivity|Google Drive / Docs
+com.google.android.apps.wellbeing|caution|digital-wellbeing|Digital Wellbeing
+com.google.android.apps.subscriptions.red|caution|billing|Google One
+com.google.android.apps.turbo|caution|battery|Device Health Services
+com.google.android.apps.nbu.files|caution|files|Files by Google
+com.google.android.apps.restore|never|core|Restore / setup
+com.google.android.gms|never|core|Google Play services
+com.google.android.gsf|never|core|Google Services Framework
+com.android.vending|never|core|Play Store
+com.google.android.setupwizard|never|core|Setup wizard
+com.google.android.permissioncontroller|never|core|Permission controller
+com.android.permissioncontroller|never|core|Permission controller
+com.android.systemui|never|core|System UI
+com.android.settings|never|core|Settings
+com.android.phone|never|core|Phone
+com.android.shell|never|core|Shell
+com.android.bluetooth|never|core|Bluetooth
+com.android.nfc|never|core|NFC
+com.android.providers.settings|never|core|Settings provider
+com.android.providers.media|never|core|Media provider
+com.android.externalstorage|never|core|Storage
+com.android.documentsui|never|core|File picker
+com.android.packageinstaller|never|core|Package installer
+com.google.android.packageinstaller|never|core|Package installer
+com.android.inputmethod.latin|never|core|AOSP keyboard
+com.google.android.inputmethod.latin|never|core|Gboard
+com.android.certinstaller|never|core|Certificate installer
+com.android.keychain|never|core|Keychain

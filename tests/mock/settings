@@ -1,0 +1,11 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+ns=$2; key=$3; val=$4
+f="$STATE/settings.$ns"
+touch "$f"
+case "$1" in
+    get) v=$(awk -F= -v k="$key" '$1==k{print substr($0,index($0,"=")+1); exit}' "$f"); [ -n "$v" ] && printf '%s\n' "$v" || printf 'null\n' ;;
+    put)
+        awk -F= -v k="$key" -v v="$val" 'BEGIN{done=0} $1==k{print k"="v; done=1; next} {print} END{if(!done) print k"="v}' "$f" >"$f.tmp" && mv "$f.tmp" "$f" ;;
+    delete) awk -F= -v k="$key" '$1!=k' "$f" >"$f.tmp" && mv "$f.tmp" "$f" ;;
+esac

@@ -1,0 +1,339 @@
+#!/system/bin/sh
+# EnreZ Tweaks command line. The Action menu and WebUI both call this.
+# shellcheck shell=sh
+set -u
+
+_BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+# shellcheck source=et-common.sh
+. "${_BIN}/et-common.sh"
+
+ET_VALID_PROFILES="performance smart balanced battery gaming custom"
+
+et_valid_profile() {
+    for _p in $ET_VALID_PROFILES; do [ "$_p" = "$1" ] && return 0; done
+    return 1
+}
+
+et_status_human() {
+    et_config_load
+    _d=$(sh "${_BIN}/et-daemon.sh" status 2>/dev/null)
+    _temp=$(et_temp_max)
+    _bat=$(et_battery_pct)
+    _fg=$(et_foreground_package)
+    _game=no
+    [ -n "$_fg" ] && et_is_game "$_fg" && _game=yes
+    printf '%s %s\n' "$ET_NAME" "$ET_VERSION"
+    printf 'profile=%s effective=%s cap=%s%% enabled=%s daemon=%s\n' \
+        "$PROFILE" "$(et_state_get effective.state '?')" "$(et_state_get effective.cap '?')" "$ENABLED" "$_d"
+    printf 'device=%s rom=%s root=%s\n' "$(et_soc_name)" "$(et_rom_name)" "$(et_root_name)"
+    printf 'temp=%sC battery=%s%% foreground=%s game=%s\n' "$_temp" "$_bat" "${_fg:-none}" "$_game"
+    printf 'font=%s emoji=%s\n' \
+        "$([ -r "${ET_DATA}/font.pack" ] && cat "${ET_DATA}/font.pack" || printf none)" \
+        "$([ -r "${ET_DATA}/emoji.pack" ] && cat "${ET_DATA}/emoji.pack" || printf none)"
+    if et_have pm; then
+        printf 'debloat=%s\n' "$(sh "${_BIN}/et-debloat.sh" status 2>/dev/null | head -n 1)"
+    fi
+}
+
+et_status_json() {
+    et_config_load
+    _base=$(sh "${_BIN}/et-detect.sh" json 2>/dev/null)
+    [ -n "$_base" ] || _base='{"ok":false}'
+
+    _d=$(sh "${_BIN}/et-daemon.sh" status 2>/dev/null)
+    case "$_d" in running*) _drun=true ;; *) _drun=false ;; esac
+    _font=$([ -r "${ET_DATA}/font.pack" ] && cat "${ET_DATA}/font.pack" || printf none)
+    _emoji=$([ -r "${ET_DATA}/emoji.pack" ] && cat "${ET_DATA}/emoji.pack" || printf none)
+    _font=$(printf '%s' "$_font" | et_json_escape)
+    _emoji=$(printf '%s' "$_emoji" | et_json_escape)
+    _island=no
+    sh "${_BIN}/et-island.sh" status 2>/dev/null | grep -q 'installed=yes' && _island=yes
+    _deb=$(sh "${_BIN}/et-debloat.sh" status 2>/dev/null | head -n 1)
+    _vulkan=$([ -f "${ET_DATA}/vulkan.on" ] && printf true || printf false)
+    _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${GPU_MODE}\",\"vulkan\":${_vulkan}}"
+    printf '%s' "${_base%?}${_extra}"
+    printf '\n'
+}
+
+et_cmd_profile() {
+    _p=${1:-}
+    et_valid_profile "$_p" || { printf 'Unknown profile: %s\n' "$_p"; printf 'Valid: %s\n' "$ET_VALID_PROFILES"; return 1; }
+    et_config_load
+    et_config_set PROFILE "$_p"
+    et_config_set ENABLED 1
+    sh "${_BIN}/et-cpu.sh" apply "$_p" normal
+    sh "${_BIN}/et-gpu.sh" apply "$_p" normal
+    sh "${_BIN}/et-ram.sh" apply "$_p" normal
+    sh "${_BIN}/et-battery.sh" apply "$_p" normal
+    _cap=$(et_profile_caps "$_p" normal)
+    et_state_set "effective.profile" "$_p"
+    et_state_set "effective.state" "normal"
+    et_state_set "effective.cap" "$_cap"
+    et_update_module_prop "$(et_module_desc "$_p" normal "$_cap")"
+    sh "${_BIN}/et-daemon.sh" start >/dev/null 2>&1 || true
+    printf 'Profile set to %s (%s%% normal cap). Daemon is running.\n' "$_p" "$_cap"
+}
+
+et_cmd_custom() {
+    _idle=${1:-40}
+    _load=${2:-70}
+    _game=${3:-100}
+    for _v in "$_idle" "$_load" "$_game"; do
+        et_is_number "$_v" && [ "$_v" -ge 10 ] && [ "$_v" -le 100 ] || { printf 'Caps must be 10-100.\n'; return 1; }
+    done
+    et_config_set CUSTOM_IDLE_CAP "$_idle"
+    et_config_set CUSTOM_LOAD_CAP "$_load"
+    et_config_set CUSTOM_GAME_CAP "$_game"
+    et_cmd_profile custom
+}
+
+et_cmd_restore() {
+    et_config_load
+    sh "${_BIN}/et-daemon.sh" stop >/dev/null 2>&1 || true
+    et_config_set ENABLED 0
+    et_restore_all
+    et_update_module_prop "disabled — stock values restored"
+    printf 'Restored stock values and stopped the daemon.\n'
+    printf 'Run "et enable" or pick a profile to turn tuning back on.\n'
+}
+
+et_cmd_enable() {
+    et_config_set ENABLED 1
+    et_config_load
+    sh "${_BIN}/et-cpu.sh" apply "$PROFILE" normal
+    sh "${_BIN}/et-gpu.sh" apply "$PROFILE" normal
+    sh "${_BIN}/et-ram.sh" apply "$PROFILE" normal
+    sh "${_BIN}/et-battery.sh" apply "$PROFILE" normal
+    sh "${_BIN}/et-daemon.sh" start >/dev/null 2>&1 || true
+    printf 'Enabled profile %s.\n' "$PROFILE"
+}
+
+et_cmd_panic() {
+    et_log WARN "panic restore requested"
+    sh "${_BIN}/et-daemon.sh" stop >/dev/null 2>&1 || true
+    et_config_set ENABLED 0
+    et_restore_all
+    printf 'Panic restore done. Stock values restored, daemon stopped.\n'
+    printf 'If the phone still misbehaves: reboot, then hold Volume Down during boot\n'
+    printf 'for Magisk Safe Mode, or remove /data/adb/modules/%s/disable.\n' "$ET_ID"
+}
+
+et_cmd_disable_module() {
+    touch "${MODDIR}/disable" 2>/dev/null || true
+    et_cmd_restore >/dev/null 2>&1 || true
+    printf 'Module disabled for the next boot. Re-enable in Magisk, or run: et enable-module\n'
+}
+
+et_cmd_enable_module() {
+    rm -f "${MODDIR}/disable" 2>/dev/null || true
+    printf 'Module re-enabled. Reboot to load it.\n'
+}
+
+et_cmd_selftest() {
+    _fail=0
+    printf 'Self-test\n'
+    printf '  root        : %s\n' "$(et_root_name)"
+    printf '  android sdk : %s\n' "$(et_android_sdk)"
+    printf '  cpu dirs    : %s\n' "$(et_cpu_dirs | wc -l | tr -d ' ')"
+    printf '  gpu family  : %s\n' "$(sh "${_BIN}/et-detect.sh" gpu)"
+    printf '  thermal     : %s C\n' "$(et_temp_max)"
+    printf '  ram         : %s\n' "$(et_human_kb "$(et_total_ram_kb)")"
+    if et_have pm; then printf '  package mgr : yes\n'; else printf '  package mgr : NO\n'; _fail=1; fi
+    if et_have settings; then printf '  settings    : yes\n'; else printf '  settings    : NO\n'; _fail=1; fi
+    if et_have curl || et_have wget; then printf '  http client : yes\n'; else printf '  http client : NO (Iris/downloads limited)\n'; fi
+    [ -d "$(et_p /sys/class/thermal)" ] || _fail=1
+    printf '  result      : %s\n' "$([ "$_fail" = 0 ] && printf PASS || printf LIMITED)"
+}
+
+et_api_output() {
+    # $1 = ok|error, rest = message
+    _ok=$1
+    shift
+    _msg=$*
+    printf '{"ok":%s,"message":"%s"}\n' "$([ "$_ok" = ok ] && printf true || printf false)" "$(printf '%s' "$_msg" | et_json_escape)"
+}
+
+et_api() {
+    _cmd=${1:-status}
+    shift 2>/dev/null || true
+    case "$_cmd" in
+        status) et_status_json ;;
+        report) printf '{"ok":true,"report":"%s"}\n' "$(sh "${_BIN}/et-detect.sh" report 2>/dev/null | et_json_escape)" ;;
+        profile)
+            _out=$(et_cmd_profile "${1:-}") && printf '{"ok":true,"message":"%s"}\n' "$(printf '%s' "$_out" | et_json_escape)" || printf '{"ok":false,"message":"%s"}\n' "$(printf '%s' "$_out" | et_json_escape)"
+            ;;
+        custom)
+            _out=$(et_cmd_custom "${1:-40}" "${2:-70}" "${3:-100}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        restore)
+            _out=$(et_cmd_restore) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        enable)
+            _out=$(et_cmd_enable) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        panic)
+            _out=$(et_cmd_panic) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        ram-free)
+            _out=$(sh "${_BIN}/et-ram.sh" free 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        ram-trim)
+            _out=$(sh "${_BIN}/et-ram.sh" trim 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        ram-status)
+            _out=$(sh "${_BIN}/et-ram.sh" status 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        ram-zram)
+            _out=$(sh "${_BIN}/et-ram.sh" zram 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        debloat-list)
+            _mode=${1:-installed}
+            _installed=$(pm list packages 2>/dev/null | sed 's/^package://' | sort -u)
+            printf '{"ok":true,"packages":['
+            _first=1
+            # Emit a machine-readable catalog instead of parsing the human list.
+            for _f in "${MODDIR}"/config/debloat-*.txt; do
+                [ -r "$_f" ] || continue
+                while IFS='|' read -r _p _r _c _n; do
+                    case "$_p" in ''|\#*) continue ;; esac
+                    printf '%s\n' "$_installed" | grep -qx "$_p" || continue
+                    [ "$_mode" = "safe" ] && [ "$_r" != "safe" ] && continue
+                    [ "$_mode" = "caution" ] && [ "$_r" = "never" ] && continue
+                    [ "$_first" = 0 ] && printf ','
+                    _first=0
+                    printf '{"package":"%s","risk":"%s","category":"%s","note":"%s"}' \
+                        "$_p" "$_r" "$_c" "$(printf '%s' "$_n" | et_json_escape)"
+                done <"$_f"
+            done
+            printf ']}\n'
+            ;;
+        debloat-apply)
+            _out=$(sh "${_BIN}/et-debloat.sh" apply "${1:-safe}" 1 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        debloat-apply-pkgs)
+            _out=$(sh "${_BIN}/et-debloat.sh" apply "pkg:${1:-}" 1 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        debloat-restore)
+            _out=$(sh "${_BIN}/et-debloat.sh" restore all 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        debloat-bgstop)
+            _out=$(sh "${_BIN}/et-debloat.sh" bgstop 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        font)
+            _out=$(sh "${_BIN}/et-font.sh" apply "${1:-inter}" "${2:-}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        emoji)
+            _out=$(sh "${_BIN}/et-font.sh" emoji "${1:-twemoji}" "${2:-}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island)
+            _out=$(sh "${_BIN}/et-island.sh" install "${1:-smartisland}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island-open)
+            _out=$(sh "${_BIN}/et-island.sh" open 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island-uninstall)
+            _out=$(sh "${_BIN}/et-island.sh" uninstall 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island-status)
+            _out=$(sh "${_BIN}/et-island.sh" status 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        iris-status)
+            _out=$(sh "${_BIN}/iris" status 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        iris-ask)
+            _out=$(sh "${_BIN}/iris" ask "$*" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        vulkan)
+            _out=$(sh "${_BIN}/et-gpu.sh" vulkan "${1:-status}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        thermal)
+            case "${1:-}" in
+                on) et_config_set THERMAL_GUARD 1; et_api_output ok "thermal guard on" ;;
+                off) et_config_set THERMAL_GUARD 0; et_api_output ok "thermal guard off" ;;
+                *) et_api_output error "usage: thermal on|off" ;;
+            esac
+            ;;
+        autoswitch)
+            case "${1:-}" in
+                on) et_config_set AUTO_SWITCH 1; et_api_output ok "auto switch on" ;;
+                off) et_config_set AUTO_SWITCH 0; et_api_output ok "auto switch off" ;;
+                *) et_api_output error "usage: autoswitch on|off" ;;
+            esac
+            ;;
+        gpu-mode)
+            case "${1:-}" in
+                auto|max|min|performance|powersave) et_config_set GPU_MODE "$1"; et_api_output ok "gpu mode $1" ;;
+                ''|*[!0-9]*) et_api_output error "usage: gpu-mode auto|max|min|<10-100>" ;;
+                *) et_config_set GPU_MODE "$1"; et_api_output ok "gpu mode $1" ;;
+            esac
+            ;;
+        log)
+            _out=$(tail -n 80 "$ET_LOG" 2>/dev/null) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        *)
+            et_api_output error "unknown api command: $_cmd" ;;
+    esac
+}
+
+et_help() {
+    cat <<EOF
+$ET_NAME $ET_VERSION
+
+Usage: et <command> [args]
+
+  status [json]              show profile, device and live values
+  profile <name>             performance | smart | balanced | battery | gaming | custom
+  custom <idle> <load> <game>  custom caps in percent
+  apply                      re-apply the current profile now
+  restore                    restore stock values and stop the daemon
+  enable                     turn tuning back on
+  panic                      emergency restore (stock values, daemon off)
+  ram free|trim|zram|status  RAM actions
+  thermal status|relax on|off  thermal guard / opt-in relax
+  debloat list|apply|restore|uninstall|bgstop|search|pick|status
+  font apply inter|restore|status
+  emoji twemoji|apple <file>|off
+  island install|open|uninstall|status
+  iris [ask <text>|chat|setup|status|reset|search <q>]
+  report                     full compatibility report
+  selftest                   quick capability check
+  disable-module             disable this module for the next boot
+  enable-module              undo disable-module
+  logs                       tail the log
+  version                    print version
+EOF
+}
+
+case "${1:-status}" in
+    status)
+        if [ "${2:-}" = "json" ]; then et_status_json; else et_status_human; fi ;;
+    profile) et_cmd_profile "${2:-}" ;;
+    custom) et_cmd_custom "${2:-40}" "${3:-70}" "${4:-100}" ;;
+    apply)
+        et_config_load
+        sh "${_BIN}/et-cpu.sh" apply "$PROFILE" "${2:-normal}"
+        sh "${_BIN}/et-gpu.sh" apply "$PROFILE" "${2:-normal}"
+        sh "${_BIN}/et-ram.sh" apply "$PROFILE" "${2:-normal}"
+        sh "${_BIN}/et-battery.sh" apply "$PROFILE" "${2:-normal}"
+        printf 'Applied %s/%s.\n' "$PROFILE" "${2:-normal}" ;;
+    restore) et_cmd_restore ;;
+    enable) et_cmd_enable ;;
+    panic) et_cmd_panic ;;
+    ram) shift; sh "${_BIN}/et-ram.sh" "$@" ;;
+    thermal) shift; sh "${_BIN}/et-thermal.sh" "$@" ;;
+    debloat) shift; sh "${_BIN}/et-debloat.sh" "$@" ;;
+    font) shift; sh "${_BIN}/et-font.sh" "$@" ;;
+    emoji) shift; sh "${_BIN}/et-font.sh" emoji "$@" ;;
+    island) shift; sh "${_BIN}/et-island.sh" "$@" ;;
+    iris) shift; sh "${_BIN}/iris" "$@" ;;
+    report) sh "${_BIN}/et-detect.sh" report ;;
+    daemon) shift; sh "${_BIN}/et-daemon.sh" "$@" ;;
+    selftest) et_cmd_selftest ;;
+    disable-module) et_cmd_disable_module ;;
+    enable-module) et_cmd_enable_module ;;
+    api) shift; et_api "$@" ;;
+    logs) tail -n 120 "$ET_LOG" 2>/dev/null || printf 'no log yet\n' ;;
+    version) printf '%s %s\n' "$ET_NAME" "$ET_VERSION" ;;
+    help|-h|--help) et_help ;;
+    *) et_help ;;
+esac

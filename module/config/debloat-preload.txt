@@ -1,0 +1,14 @@
+# Third-party preloads found on many OEM images
+com.facebook.katana|caution|social|Facebook
+com.facebook.appmanager|safe|preload|Facebook app manager
+com.facebook.services|safe|preload|Facebook services
+com.facebook.system|safe|preload|Facebook system stub
+com.netflix.partner.activation|safe|preload|Netflix activation stub
+com.netflix.mediaclient|caution|media|Netflix
+com.microsoft.skydrive|caution|cloud|OneDrive
+com.linkedin.android|caution|social|LinkedIn
+com.amazon.appmanager|safe|preload|Amazon app manager
+com.amazon.avod.thirdpartyclient|caution|media|Prime Video
+com.booking|caution|travel|Booking.com
+com.spotify.music|caution|media|Spotify
+com.google.android.apps.youtube.music|caution|media|YouTube Music

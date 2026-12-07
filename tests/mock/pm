@@ -1,0 +1,28 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+DB="$STATE/packages"
+touch "$DB"
+setpkg() {
+    awk -F'|' -v p="$1" -v i="$2" -v d="$3" 'BEGIN{done=0} $1==p{print p"|"i"|"d; done=1; next} {print} END{if(!done) print p"|"i"|"d}' "$DB" >"$DB.tmp" && mv "$DB.tmp" "$DB"
+}
+case "$1" in
+    list)
+        case "${3:-}" in
+            -d) awk -F'|' '$3==1{print "package:"$1}' "$DB" ;;
+            *) awk -F'|' '$2==1{print "package:"$1}' "$DB" ;;
+        esac ;;
+    path)
+        line=$(awk -F'|' -v p="$2" '$1==p && $2==1{print "package:/data/app/"p"/base.apk"}' "$DB")
+        if [ -n "$line" ]; then printf '%s\n' "$line"; else exit 1; fi ;;
+    disable-user)
+        pkg=$4; setpkg "$pkg" 1 1; echo "Package $pkg new state: disabled-user" ;;
+    enable)
+        pkg=$4; setpkg "$pkg" 1 0; echo "Package $pkg new state: enabled" ;;
+    uninstall)
+        pkg=$5; setpkg "$pkg" 0 0; echo "Success" ;;
+    install)
+        apk=$3
+        case "$apk" in *SmartIsland*) setpkg com.agupta07505.smartisland 1 0 ;; esac
+        echo "Success" ;;
+    *) exit 0 ;;
+esac

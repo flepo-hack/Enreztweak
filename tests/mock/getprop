@@ -1,0 +1,12 @@
+#!/bin/sh
+case "$1" in
+    sys.boot_completed) printf '1\n' ;;
+    ro.build.version.sdk) printf '34\n' ;;
+    ro.soc.model) printf 'SM8550\n' ;;
+    ro.board.platform) printf 'kalama\n' ;;
+    ro.hardware) printf 'qcom\n' ;;
+    ro.build.display.id) printf 'OxygenOS 14\n' ;;
+    ro.build.version.oplusrom) printf 'CPH2449_14.0.0\n' ;;
+    ro.product.model) printf 'OnePlus 11\n' ;;
+    *) printf '\n' ;;
+esac

@@ -1,0 +1,4 @@
+#!/bin/sh
+STATE=${MOCK_STATE:?}
+printf '%s\n' "appops $*" >>"$STATE/appops.log"
+exit 0
