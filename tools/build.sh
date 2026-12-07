@@ -51,13 +51,9 @@ chmod 0755 "$MOD/action.sh" "$MOD/post-fs-data.sh" "$MOD/service.sh" "$MOD/unins
 say "== package =="
 mkdir -p "$DIST"
 rm -f "$ZIP"
-if command -v zip >/dev/null 2>&1; then
-    (
-        cd "$MOD"
-        zip -q -r -9 "$ZIP" . -x '*.DS_Store' '*/.git/*'
-    )
-else
-    python3 - "$ZIP" "$MOD" <<'PY'
+# Always use the Python packer. The zip(1) CLI adds directory entries and
+# platform metadata, which makes the release artifact differ from local builds.
+python3 - "$ZIP" "$MOD" <<'PY'
 import os
 import sys
 import zipfile
@@ -72,7 +68,6 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             full = os.path.join(dirpath, name)
             z.write(full, os.path.relpath(full, root))
 PY
-fi
 [ -f "$ZIP" ] || fail "zip creation failed"
 
 say "== verify =="
