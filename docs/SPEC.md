@@ -9,9 +9,9 @@ and what does it refuse to pretend to do".
 A single Magisk / KernelSU / APatch module for rooted Android phones. It is
 installed as a normal module ZIP, needs no companion APK, and exposes its whole
 feature set from the Magisk **Action** button. A WebUI is included for root
-managers that support `webroot/` (KernelSU, WebUI X, MMRL); on Magisk the Action
-button either opens that WebUI through a local-only bridge or falls back to the
-built-in terminal menu.
+managers that support `webroot/` (KernelSU, WebUI X, MMRL). On Magisk the Action
+button opens the built-in terminal menu, whose item 15 starts the local-only
+WebUI bridge and opens it in the browser.
 
 Target users: people who want real, reversible tuning without a custom kernel.
 Primary target ROM: OxygenOS / ColorOS (OnePlus / OPPO / Realme). Stock AOSP and

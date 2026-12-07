@@ -75,9 +75,10 @@ writes a frequency outside `[cpuinfo_min_freq, cpuinfo_max_freq]`.
 ## WebUI
 
 - KernelSU / WebUI X / MMRL: open the module and use the native WebUI.
-- Magisk: the Action button opens the terminal menu. To use the WebUI in a
-  browser, run `sh /data/adb/modules/enreztweak/action.sh webui`. It binds to
-  `127.0.0.1`, uses a random token, and stops after 15 minutes.
+- Magisk: the Action button opens the terminal menu. Item 15 starts the WebUI
+  and opens it in the browser. You can also run
+  `sh /data/adb/modules/enreztweak/action.sh webui`. It binds to `127.0.0.1`,
+  uses a random token, and stops after 15 minutes.
 
 ## Debloat
 

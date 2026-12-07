@@ -56,6 +56,7 @@ et_ui_main() {
         printf ' 12) Compatibility report\n'
         printf ' 13) Restore stock values and stop\n'
         printf ' 14) Self-test\n'
+        printf ' 15) Open WebUI in browser\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -78,6 +79,7 @@ et_ui_main() {
                 case "$_a" in [Yy]*) sh "${_BIN}/et" restore ;; *) printf 'Cancelled.\n' ;; esac
                 et_ui_pause ;;
             14) sh "${_BIN}/et" selftest; et_ui_pause ;;
+            15) sh "${_BIN}/et-webui.sh"; et_ui_pause ;;
             0|q|Q) break ;;
             *) ;;
         esac
