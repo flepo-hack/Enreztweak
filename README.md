@@ -38,8 +38,10 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download `EnreZ-Tweaks-1.2.1.zip` from Releases.
+1. Download [EnreZ-Tweaks-1.2.1.zip](EnreZ-Tweaks-1.2.1.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
+
+SHA-256: `4de513755c4924af45e3b47e8bfc49435349408a56bf925e80b798727b24e611`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
