@@ -10,7 +10,27 @@ _BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
 ET_PID="${ET_DATA}/daemon.pid"
 ET_STOP="${ET_DATA}/stop"
 ET_THERMAL_HOLD="${ET_DATA}/thermal_hold"
+ET_DEMAND_HITS="${ET_DATA}/demand.hits"
 ET_INTERVAL=${ET_INTERVAL:-5}
+
+et_daemon_demand() {
+    [ "${DEMAND_DETECT:-1}" = "1" ] || return 1
+    _busy=$(et_cpu_busy_pct 2>/dev/null || et_load_pct)
+    _load=$(et_load_pct)
+    _metric=$_busy
+    [ "${_load:-0}" -gt "$_metric" ] && _metric=$_load
+    _hits=$(cat "$ET_DEMAND_HITS" 2>/dev/null || printf '0')
+    case "$_hits" in ''|*[!0-9]*) _hits=0 ;; esac
+    if [ "$_metric" -ge "${DEMAND_LOAD_PCT:-75}" ]; then
+        _hits=$((_hits + 1))
+        [ "$_hits" -gt "${DEMAND_HITS:-2}" ] && _hits=${DEMAND_HITS:-2}
+    elif [ "$_metric" -le "${DEMAND_EXIT_PCT:-45}" ]; then
+        _hits=$((_hits - 1))
+        [ "$_hits" -lt 0 ] && _hits=0
+    fi
+    printf '%s\n' "$_hits" >"$ET_DEMAND_HITS" 2>/dev/null || true
+    [ "$_hits" -ge "${DEMAND_HITS:-2}" ]
+}
 
 et_daemon_state() {
     et_config_load
@@ -18,8 +38,13 @@ et_daemon_state() {
         printf 'idle'
         return
     fi
+    if et_daemon_demand; then
+        printf 'demand'
+        return
+    fi
     _fg=$(et_foreground_package)
-    if [ "${GAME_DETECT}" = "1" ] && [ -n "$_fg" ] && et_is_game "$_fg"; then
+    # Optional explicit game list. Demand detection above is the default.
+    if [ "${GAME_DETECT:-0}" = "1" ] && [ -n "$_fg" ] && et_is_game "$_fg"; then
         printf 'game'
         return
     fi

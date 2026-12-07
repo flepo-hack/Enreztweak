@@ -38,10 +38,10 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download [EnreZ-Tweaks-1.2.1.zip](EnreZ-Tweaks-1.2.1.zip) from this repository, or from Releases.
+1. Download [EnreZ-Tweaks-1.3.0.zip](EnreZ-Tweaks-1.3.0.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `4de513755c4924af45e3b47e8bfc49435349408a56bf925e80b798727b24e611`
+SHA-256: `e943d71cb50b40389e8d14fc40841bc843617c8fa8fe1c4f39943c6bcdcaac1a`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
@@ -50,7 +50,7 @@ Action menu. The module does not replace system files at install time.
 
 ## Profiles
 
-| Profile | Idle | Normal app | Game |
+| Profile | Idle | Normal app | Demanding task |
 |---|---|---|---|
 | Performance | 100 % | 100 % | 100 % |
 | **Smart** (default) | 40 % + powersave | 70 % | 100 % |
@@ -59,9 +59,10 @@ Action menu. The module does not replace system files at install time.
 | Gaming | 50 % | 80 % | 100 % |
 | Custom | your caps | your caps | your caps |
 
-"Game" means the foreground package is in `config/games.txt`, in your own
-`/data/adb/enreztweak/games.txt`, or ships a known game engine library
-(`libunity.so`, `libil2cpp.so`, `libUE4.so`, …).
+A demanding task is detected from real CPU busy time and load average, not from
+a fixed game list. Two consecutive samples at or above 75 % enter `demand`
+state and give 100 %. It drops back after two samples below 45 %. `games.txt`
+still exists as an optional manual override, but it is off by default.
 
 "Percent" is a percentage of the kernel's own `cpuinfo_max_freq` for each
 cluster. The module picks the highest real OPP at or below that point. It never
@@ -73,16 +74,21 @@ writes a frequency outside `[cpuinfo_min_freq, cpuinfo_max_freq]`.
  1) Performance   2) Smart   3) Balanced   4) Battery   5) Gaming   6) Custom
  7) Free RAM      8) Debloat 9) Font/emoji 10) Dynamic Island 11) Iris AI
 12) Report       13) Restore stock        14) Self-test       15) WebUI
-16) Screen / OLED-like / Auto / Custom
+16) Screen / display modes               17) Tweaks & status
+18) Device check 19) Optimize now        20) Updates / auto update
 ```
+
+The Magisk Action button opens the WebUI in an external browser window, so no
+numeric terminal input is needed. Set `ET_ACTION_TUI=1` only if you want the
+old terminal menu.
 
 ## WebUI
 
 - KernelSU / WebUI X / MMRL: open the module and use the native WebUI.
-- Magisk: the Action button opens the terminal menu. Item 15 starts the WebUI
-  and opens it in the browser. You can also run
-  `sh /data/adb/modules/enreztweak/action.sh webui`. It binds to `127.0.0.1`,
-  uses a random token, and stops after 15 minutes.
+- Magisk: the Action button starts a local WebUI and opens it in the browser.
+  It binds to `127.0.0.1`, uses a random token, and stops after 15 minutes.
+- If the browser cannot open, the script falls back to the terminal menu. Use
+  **20) Updates** there for update control.
 
 ## Debloat
 
@@ -201,6 +207,20 @@ you three honest options:
 Web search uses DuckDuckGo HTML by default. The model can request a search with
 a single `SEARCH:` line; the script runs the search and sends the results back.
 
+## Updates
+
+The module ships `update.json` for the native Magisk/KernelSU/APatch updater and
+also has an in-module checker:
+
+- **Action → 20) Updates** — check, download, install, auto-check on/off.
+- **WebUI → Report → Module update** — check or download and install.
+- Auto-check runs once a day after boot. Auto-install is off by default; turn it
+  on from the same menu if you want unattended updates.
+- Downloads are checked against the SHA-256 in `update.json` when present.
+
+The release metadata and ZIP are published under GitHub Releases, so the
+`updateJson` URL stays stable across versions.
+
 ## Compatibility
 
 See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Short version:
@@ -253,10 +273,10 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.2.1.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.0.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
-python3 tests/run_tests.py # 190+ offline assertions against a fake root
+python3 tests/run_tests.py # 200+ offline assertions against a fake root
 node tests/webui.mjs       # Playwright/Chromium WebUI test + screenshots
 shellcheck -S warning -s sh module/bin/* module/*.sh
 ```

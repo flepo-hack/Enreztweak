@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.2.1',
+  version: '1.3.0',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -54,8 +54,9 @@ const packages = [
 function stub({ status, packages }) {
   const responses = {
     status,
+    update: { ok: true, message: 'Update available: 9.9.9' },
     optimize: { ok: true, message: 'Recommended tuning applied: Smart profile, auto switch, auto GPU and auto display.' },
-    report: { ok: true, report: 'EnreZ Tweaks 1.2.1 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.3.0 — compatibility report\nDevice: SM8550\nVerdict: READY' },
     log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=70%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
@@ -183,6 +184,15 @@ await page.locator('.tab[data-tab="look"]').click();
 await page.waitForTimeout(200);
 check('font card visible', (await page.textContent('#font-state')) === 'none');
 await page.screenshot({ path: path.join(shots, 'webui-look.png') });
+
+await page.locator('.tab[data-tab="home"]').click();
+await page.waitForTimeout(200);
+await page.locator('.action[data-action="report"]').click();
+await page.waitForTimeout(300);
+check('update check button', (await page.locator('[data-action="update-check"]').count()) === 1);
+await page.locator('[data-action="update-check"]').click();
+await page.waitForTimeout(300);
+check('update toast', (await page.textContent('#toast')).includes('Update available'));
 
 await page.locator('.tab[data-tab="iris"]').click();
 await page.fill('#iris-q', 'What is new?');

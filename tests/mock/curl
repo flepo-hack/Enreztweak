@@ -16,6 +16,7 @@ if [ -n "$out" ]; then
 fi
 case "$url" in
     *mock-chat*) cat "$STATE/chat.json" ;;
+    *update.json*) cat "$STATE/update.json" ;;
     *html.duckduckgo.com*|*lite.duckduckgo.com*) cat "$STATE/ddg.html" ;;
     *) printf '{}\n' ;;
 esac

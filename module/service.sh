@@ -31,6 +31,9 @@ sh "$MODDIR/bin/et-gpu.sh" vulkan apply-boot 2>/dev/null || true
 sh "$MODDIR/bin/et" apply >>"$DATA/logs/boot.log" 2>&1 || true
 sh "$MODDIR/bin/et-daemon.sh" start >>"$DATA/logs/boot.log" 2>&1 || true
 
+# Optional daily update check. It runs in the background and never blocks boot.
+( sh "$MODDIR/bin/et" update maybe >>"$DATA/logs/boot.log" 2>&1 ) &
+
 # Start the optional built-in island if the user installed it.
 if et_have pm && pm path com.enrez.island >/dev/null 2>&1 && et_have am; then
     am start-foreground-service -a com.enrez.island.START \

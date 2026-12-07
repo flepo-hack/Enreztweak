@@ -61,6 +61,7 @@ et_ui_main() {
         printf ' 17) Tweaks & status (CPU/GPU/RAM/battery/thermal)\n'
         printf ' 18) Device compatibility check\n'
         printf ' 19) Optimize now (Smart + auto GPU + auto display)\n'
+        printf ' 20) Updates (check / download / install / auto)\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -91,6 +92,7 @@ et_ui_main() {
                 printf 'Apply Smart profile, auto switching, auto GPU and auto display? [y/N]: '
                 read -r _a
                 case "$_a" in [Yy]*) sh "${_BIN}/et" optimize; et_ui_pause ;; *) printf 'Cancelled.\n'; et_ui_pause ;; esac ;;
+            20) et_ui_update ;;
             0|q|Q) break ;;
             *) ;;
         esac
@@ -275,6 +277,7 @@ et_ui_tweaks() {
         printf ' 12) Auto switch on/off\n'
         printf ' 13) Re-apply current profile\n'
         printf ' 14) Optimize now (Smart + auto GPU + auto display)\n'
+        printf ' 15) Demand detection on/off\n'
         printf '  0) Back\n\nchoice> '
         read -r _c || return
         case "$_c" in
@@ -304,6 +307,45 @@ et_ui_tweaks() {
                 sh "${_BIN}/et" autoswitch "$_a"; et_ui_pause ;;
             13) sh "${_BIN}/et" apply; et_ui_pause ;;
             14) sh "${_BIN}/et" optimize; et_ui_pause ;;
+            15)
+                printf 'Demand detection [on/off]: '
+                read -r _d
+                case "$_d" in
+                    on) sh "${_BIN}/et" demand on; et_ui_pause ;;
+                    off) sh "${_BIN}/et" demand off; et_ui_pause ;;
+                    *) printf 'Use on or off.\n'; et_ui_pause ;;
+                esac ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_update() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        sh "${_BIN}/et" update status
+        printf '\n  1) Check now\n'
+        printf '  2) Download latest ZIP\n'
+        printf '  3) Download and install\n'
+        printf '  4) Auto update check on/off\n'
+        printf '  5) Auto install on/off\n'
+        printf '  6) Status\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et" update check; et_ui_pause ;;
+            2) sh "${_BIN}/et" update download; et_ui_pause ;;
+            3) sh "${_BIN}/et" update install; et_ui_pause ;;
+            4)
+                printf 'Auto update [on/off]: '
+                read -r _u
+                sh "${_BIN}/et" update auto "$_u"; et_ui_pause ;;
+            5)
+                printf 'Auto install [on/off]: '
+                read -r _u
+                sh "${_BIN}/et" update install-auto "$_u"; et_ui_pause ;;
+            6) sh "${_BIN}/et" update status; et_ui_pause ;;
             0) return ;;
         esac
     done

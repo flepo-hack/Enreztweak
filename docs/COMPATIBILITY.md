@@ -4,7 +4,7 @@
 
 | Manager | Status | Notes |
 |---|---|---|
-| Magisk 20.4+ | Supported | Action button, `action.sh`, `post-fs-data.sh`, `service.sh`, `uninstall.sh`. No native WebUI; use the terminal menu or `action.sh webui`. |
+| Magisk 20.4+ | Supported | Action button, `action.sh`, `post-fs-data.sh`, `service.sh`, `uninstall.sh`. Action opens the local WebUI in an external browser; `ET_ACTION_TUI=1` uses the terminal menu. |
 | KernelSU | Supported | Action button and native WebUI (`webroot/index.html`). |
 | APatch | Supported | Magisk-compatible module format and lifecycle scripts. |
 | WebUI X / MMRL | Supported | Loads `webroot/` through the manager. |
@@ -149,6 +149,15 @@ Iris is on-demand only. The default provider is `deepseek-local` via Ollama
 the official DeepSeek API with a key. Other providers remain available. A local
 model's real limit is phone RAM and speed; a 1.5B model is the safe starting
 point for 8 GB devices.
+
+## Updates
+
+The module publishes `update.json` as a GitHub release asset and sets
+`updateJson` to the stable `releases/latest/download/update.json` URL. Magisk,
+KernelSU and APatch can use it directly. The in-module checker uses the same
+metadata, verifies SHA-256 when present, and can install with
+`magisk --install-module`, `ksud module install` or `apd module install`.
+Auto-check runs once a day after boot; auto-install is opt-in.
 
 ## Known conflicts
 

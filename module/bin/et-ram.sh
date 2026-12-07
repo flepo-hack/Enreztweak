@@ -48,7 +48,7 @@ et_ram_values() {
         *)
             if [ "$_state" = "idle" ]; then
                 _swap=30; _dirty=20; _dirtybg=10; _vfs=200; _extra=0; _wm=10; _pc=3
-            elif [ "$_state" = "game" ]; then
+            elif [ "$_state" = "game" ] || [ "$_state" = "demand" ]; then
                 _swap=100; _dirty=15; _dirtybg=5; _vfs=50; _extra=$_extra; _wm=20; _pc=0
             else
                 _swap=60; _dirty=20; _dirtybg=10; _vfs=100; _extra=0; _wm=10; _pc=3

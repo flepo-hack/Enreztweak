@@ -10,8 +10,9 @@ A single Magisk / KernelSU / APatch module for rooted Android phones. It is
 installed as a normal module ZIP, needs no companion APK, and exposes its whole
 feature set from the Magisk **Action** button. A WebUI is included for root
 managers that support `webroot/` (KernelSU, WebUI X, MMRL). On Magisk the Action
-button opens the built-in terminal menu, whose item 15 starts the local-only
-WebUI bridge and opens it in the browser.
+button starts the local-only WebUI and opens it in an external browser window;
+no numeric terminal input is required. `ET_ACTION_TUI=1` keeps the old terminal
+menu as a fallback.
 
 Target users: people who want real, reversible tuning without a custom kernel.
 Primary target ROM: OxygenOS / ColorOS (OnePlus / OPPO / Realme). Stock AOSP and
@@ -21,7 +22,7 @@ custom ROMs are supported on a best-effort, node-discovery basis.
 
 | # | Requirement | Implementation |
 |---|---|---|
-| R1 | Works from the Magisk Action button | `action.sh` terminal menu, plus WebUI bridge |
+| R1 | Works from the Magisk Action button | `action.sh` external WebUI, terminal fallback, plus WebUI bridge |
 | R2 | CPU profiles: full power, smart, balanced, battery, gaming | `bin/et-cpu.sh` + `bin/et-daemon.sh` |
 | R3 | Smart mode: idle saves power, normal load ≈70 %, game =100 % | daemon state machine |
 | R4 | GPU tuning, including Vulkan opt-in and per-device paths | `bin/et-gpu.sh` |
@@ -72,7 +73,7 @@ These are deliberately not claimed, because claiming them would be false:
 
 ## 4. Profiles
 
-| Profile | Idle | Normal app | Game |
+| Profile | Idle | Normal app | Demanding task |
 |---|---|---|---|
 | `performance` | 100 % | 100 % | 100 % |
 | `smart` (default) | 40 % + powersave | 70 % | 100 % |
@@ -81,11 +82,11 @@ These are deliberately not claimed, because claiming them would be false:
 | `gaming` | 50 % | 80 % | 100 % |
 | `custom` | user caps | user caps | user caps |
 
-"Game" means the foreground package is in the game registry
-(`config/games.txt` + user additions), matches a known game package pattern, or
-ships a known game engine library (`libunity.so`, `libil2cpp.so`, `libUE4.so`).
-"Idle" means screen off, or load below the idle threshold with no foreground
-app. Everything is a percentage of the kernel's own `cpuinfo_max_freq` per
+"Demanding task" is detected dynamically from CPU busy time and load average.
+Two consecutive samples at or above 75 % enter `demand` state and use 100 %;
+two samples below 45 % release it. The old `config/games.txt` registry is an
+optional manual override and is off by default. "Idle" means screen off, or load
+below the idle threshold with no foreground app. Everything is a percentage of the kernel's own `cpuinfo_max_freq` per
 cluster, mapped onto that cluster's `scaling_available_frequencies` so only
 real OPPs are written.
 

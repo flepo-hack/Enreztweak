@@ -238,6 +238,15 @@
         <pre id="report" class="pre tall">—</pre>
       </div>
       <div class="card">
+        <div class="card-head"><h2>Module update</h2></div>
+        <div class="row">
+          <button class="btn primary" data-action="update-check">Check for updates</button>
+          <button class="btn" data-action="update-install">Download and install</button>
+        </div>
+        <p class="note">Updates use the GitHub release metadata. Auto-check runs once a day on boot. Auto-install is opt-in in the Action menu.</p>
+      </div>
+
+      <div class="card">
         <div class="card-head"><h2>Device check</h2><button class="btn small" data-action="device-check">Run</button></div>
         <p class="note">Checks root, device profile, CPU/GPU nodes, battery/thermal, island overlay and listener. Run it on the phone after install.</p>
         <pre id="device-check" class="pre tall">—</pre>

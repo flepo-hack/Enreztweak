@@ -110,6 +110,37 @@ et_cmd_autoswitch() {
     esac
 }
 
+et_cmd_demand() {
+    case "${1:-}" in
+        on) et_config_set DEMAND_DETECT 1; printf 'Demand detection on.\n' ;;
+        off) et_config_set DEMAND_DETECT 0; printf 'Demand detection off.\n' ;;
+        *) printf 'Usage: et demand on|off\n'; return 1 ;;
+    esac
+}
+
+et_cmd_update() {
+    case "${1:-status}" in
+        check) et_update_check; _rc=$?; [ "$_rc" -eq 2 ] && return 2; return 0 ;;
+        download) et_update_download "${2:-}" ;;
+        install) et_update_install "${2:-}" ;;
+        auto)
+            case "${2:-}" in
+                on) et_config_set AUTO_UPDATE 1; printf 'Auto update check on.\n' ;;
+                off) et_config_set AUTO_UPDATE 0; printf 'Auto update check off.\n' ;;
+                *) printf 'Usage: et update auto on|off\n'; return 1 ;;
+            esac ;;
+        install-auto)
+            case "${2:-}" in
+                on) et_config_set AUTO_UPDATE_INSTALL 1; printf 'Automatic update install on.\n' ;;
+                off) et_config_set AUTO_UPDATE_INSTALL 0; printf 'Automatic update install off.\n' ;;
+                *) printf 'Usage: et update install-auto on|off\n'; return 1 ;;
+            esac ;;
+        status) et_update_status ;;
+        maybe) et_update_maybe ;;
+        *) printf 'Usage: et update check|download|install|auto on|off|install-auto on|off|status\n'; return 1 ;;
+    esac
+}
+
 et_cmd_optimize() {
     et_cmd_profile smart
     et_config_set AUTO_SWITCH 1
@@ -201,6 +232,9 @@ et_api() {
             ;;
         optimize)
             _out=$(et_cmd_optimize) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        update)
+            _out=$(et_cmd_update "${1:-status}" "${2:-}") && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
         restore)
             _out=$(et_cmd_restore) && et_api_output ok "$_out" || et_api_output error "$_out"
@@ -337,6 +371,10 @@ Usage: et <command> [args]
   profile <name>             performance | smart | balanced | battery | gaming | custom
   custom <idle> <load> <game>  custom caps in percent
   optimize                   Smart + auto switch + auto GPU + auto display
+  demand on|off              dynamic demanding-task detection
+  update check|download|install  module update
+  update auto on|off         daily update check
+  update install-auto on|off automatic update install
   gpu-mode auto|max|min|<10-100>  GPU cap mode
   vulkan on|off|status       Vulkan HWUI renderer
   autoswitch on|off          game/app profile auto switching
@@ -369,6 +407,8 @@ case "${1:-status}" in
     profile) et_cmd_profile "${2:-}" ;;
     custom) et_cmd_custom "${2:-40}" "${3:-70}" "${4:-100}" ;;
     optimize) et_cmd_optimize ;;
+    demand) et_cmd_demand "${2:-}" ;;
+    update) et_cmd_update "${2:-status}" "${3:-}" ;;
     gpu-mode) et_cmd_gpu_mode "${2:-}" ;;
     vulkan) sh "${_BIN}/et-gpu.sh" vulkan "${2:-status}" ;;
     autoswitch) et_cmd_autoswitch "${2:-}" ;;

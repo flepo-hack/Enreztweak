@@ -237,6 +237,8 @@
         return r;
       }
       case 'optimize': return run('optimize');
+      case 'update-check': { const r = await run('update', 'check'); showTab('report'); return r; }
+      case 'update-install': return run('update', 'install');
       case 'report': await loadReport(); showTab('report'); return;
       case 'log': await loadLog(); showTab('report'); return;
       case 'panic': {

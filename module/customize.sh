@@ -7,7 +7,7 @@ SKIPUNZIP=0
 command -v ui_print >/dev/null 2>&1 || ui_print() { echo "$1"; }
 
 ui_print " "
-ui_print "  EnreZ Tweaks 1.2.1"
+ui_print "  EnreZ Tweaks 1.3.0"
 ui_print "  ------------------"
 ui_print "  Device: $(getprop ro.product.model 2>/dev/null)"
 ui_print "  ROM   : $(getprop ro.build.display.id 2>/dev/null)"

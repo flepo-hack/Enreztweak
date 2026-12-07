@@ -1,3 +1,17 @@
+## 1.3.0
+
+- Magisk Action now opens the WebUI in an external browser window. The numeric
+  terminal menu is only a fallback (`ET_ACTION_TUI=1`).
+- Auto update: `update.json`, native `updateJson`, daily background check,
+  Action/WebUI update controls, SHA-256 verification, and optional auto-install.
+- Dynamic demanding-task detection: real CPU busy/load hysteresis drives a
+  `demand` state with 100 % CPU/GPU caps. No fixed game list is required;
+  `games.txt` is optional and off by default.
+- New CLI: `et update check|download|install|auto|install-auto|status` and
+  `et demand on|off`.
+- Tests: 206 offline assertions and 21 Playwright WebUI checks.
+- Version 1.3.0, versionCode 13000.
+
 ## 1.2.1
 
 - Iris is now openable from the island: tap the expanded pill and then **Iris**.

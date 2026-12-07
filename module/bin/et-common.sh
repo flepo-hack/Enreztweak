@@ -3,7 +3,7 @@
 # shellcheck shell=sh
 
 # shellcheck disable=SC2034
-ET_VERSION="1.2.1"
+ET_VERSION="1.3.0"
 ET_ID="enreztweak"
 # shellcheck disable=SC2034
 ET_NAME="EnreZ Tweaks"
@@ -16,6 +16,9 @@ if [ -z "${MODDIR:-}" ]; then
     MODDIR=$(CDPATH='' cd -- "$(dirname -- "$0")/.." 2>/dev/null && pwd)
 fi
 
+ET_VERSION_CODE=$(sed -n 's/^versionCode=//p' "${MODDIR}/module.prop" 2>/dev/null | head -n 1)
+case "${ET_VERSION_CODE:-}" in ''|*[!0-9]*) ET_VERSION_CODE=0 ;; esac
+
 ET_DATA="${ET_ROOT}/data/adb/${ET_ID}"
 ET_STATE="${ET_DATA}/state"
 ET_CACHE="${ET_DATA}/cache"
@@ -23,6 +26,9 @@ ET_LOG_DIR="${ET_DATA}/logs"
 ET_CONFIG="${ET_DATA}/config.conf"
 ET_LOG="${ET_LOG_DIR}/${ET_ID}.log"
 ET_STATUS="${ET_DATA}/status"
+ET_UPDATE_URL=${ET_UPDATE_URL:-https://github.com/flepo-hack/Enreztweak/releases/latest/download/update.json}
+ET_UPDATE_JSON="${ET_DATA}/update.json"
+ET_UPDATE_LAST="${ET_DATA}/update.last"
 
 # Android's system commands live in /system/bin. Some entry points (busybox
 # httpd CGI) start with a minimal PATH, so normalize it.
@@ -256,6 +262,130 @@ et_http_get_file() {
     return 1
 }
 
+# ---- module updates -------------------------------------------------------
+
+et_update_field() {
+    _key=$1
+    [ -r "$ET_UPDATE_JSON" ] || return 1
+    _flat=$(tr '\n\r\t' '   ' <"$ET_UPDATE_JSON" 2>/dev/null)
+    case "$_key" in
+        versionCode)
+            printf '%s' "$_flat" | sed -n 's/.*"versionCode"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1 ;;
+        version)
+            printf '%s' "$_flat" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 ;;
+        zipUrl)
+            printf '%s' "$_flat" | sed -n 's/.*"zipUrl"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 ;;
+        sha256)
+            printf '%s' "$_flat" | sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 ;;
+    esac
+}
+
+et_update_fetch() {
+    _url=${1:-$ET_UPDATE_URL}
+    mkdir -p "$ET_DATA" 2>/dev/null || true
+    _body=$(et_http_get "$_url") || return 1
+    [ -n "$_body" ] || return 1
+    printf '%s\n' "$_body" >"$ET_UPDATE_JSON" 2>/dev/null || return 1
+    _code=$(et_update_field versionCode)
+    case "${_code:-}" in ''|*[!0-9]*) return 1 ;; esac
+    return 0
+}
+
+et_update_check() {
+    _quiet=${1:-}
+    if ! et_update_fetch; then
+        [ "$_quiet" = "--quiet" ] || printf 'Could not reach the update server.\n'
+        return 2
+    fi
+    _ver=$(et_update_field version)
+    _code=$(et_update_field versionCode)
+    _zip=$(et_update_field zipUrl)
+    _sha=$(et_update_field sha256)
+    if [ "${_code:-0}" -gt "${ET_VERSION_CODE:-0}" ]; then
+        et_state_set "update.available" "$_ver"
+        et_state_set "update.versionCode" "$_code"
+        et_state_set "update.zipUrl" "$_zip"
+        et_state_set "update.sha256" "$_sha"
+        [ "$_quiet" = "--quiet" ] || {
+            printf 'Update available: %s (installed %s, code %s -> %s)\n' \
+                "$_ver" "$ET_VERSION" "$ET_VERSION_CODE" "$_code"
+            printf 'Download and install from the Action menu or WebUI.\n'
+        }
+        return 0
+    fi
+    rm -f "$ET_UPDATE_JSON" 2>/dev/null || true
+    et_state_set "update.available" ""
+    et_state_set "update.versionCode" ""
+    [ "$_quiet" = "--quiet" ] || printf 'EnreZ Tweaks is up to date (%s, code %s).\n' "$ET_VERSION" "$ET_VERSION_CODE"
+    return 1
+}
+
+et_update_download() {
+    if [ ! -r "$ET_UPDATE_JSON" ] && ! et_update_fetch; then
+        printf 'Could not fetch update metadata.\n'
+        return 1
+    fi
+    _ver=$(et_update_field version)
+    _zip=$(et_update_field zipUrl)
+    _sha=$(et_update_field sha256)
+    [ -n "$_ver" ] && [ -n "$_zip" ] || { printf 'Update metadata is incomplete.\n'; return 1; }
+    _dir=$(et_p /sdcard/Download)
+    mkdir -p "$_dir" 2>/dev/null || _dir="$ET_DATA"
+    _out=${1:-"$_dir/EnreZ-Tweaks-${_ver}.zip"}
+    et_http_get_file "$_zip" "$_out" || { printf 'Download failed: %s\n' "$_zip"; return 1; }
+    if [ -n "$_sha" ] && et_have sha256sum; then
+        _got=$(sha256sum "$_out" 2>/dev/null | awk '{print $1}')
+        if [ "$_got" != "$_sha" ]; then
+            rm -f "$_out" 2>/dev/null || true
+            printf 'Checksum mismatch for %s.\n' "$_out"
+            return 1
+        fi
+    fi
+    printf '%s\n' "$_out"
+}
+
+et_update_install() {
+    _zip=${1:-}
+    if [ -z "$_zip" ]; then
+        _zip=$(et_update_download) || return 1
+    fi
+    [ -f "$_zip" ] || { printf 'Update ZIP not found: %s\n' "$_zip"; return 1; }
+    if et_have magisk; then
+        magisk --install-module "$_zip" && { printf 'Update queued in Magisk. Reboot to apply.\n'; return 0; }
+    fi
+    if et_have ksud; then
+        ksud module install "$_zip" && { printf 'Update queued in KernelSU. Reboot to apply.\n'; return 0; }
+    fi
+    if et_have apd; then
+        apd module install "$_zip" && { printf 'Update queued in APatch. Reboot to apply.\n'; return 0; }
+    fi
+    printf 'Could not install automatically. Open Magisk/KernelSU/APatch and install:\n  %s\n' "$_zip"
+    return 1
+}
+
+et_update_maybe() {
+    et_config_load
+    [ "${AUTO_UPDATE:-1}" = "1" ] || return 0
+    _now=$(date +%s 2>/dev/null || printf '0')
+    _last=$(cat "$ET_UPDATE_LAST" 2>/dev/null || printf '0')
+    case "$_last" in ''|*[!0-9]*) _last=0 ;; esac
+    [ "$_now" -gt 0 ] && [ $((_now - _last)) -lt "${AUTO_UPDATE_INTERVAL:-86400}" ] && return 0
+    printf '%s\n' "$_now" >"$ET_UPDATE_LAST" 2>/dev/null || true
+    if et_update_check --quiet; then
+        et_log INFO "update available: $(et_update_field version)"
+        if [ "${AUTO_UPDATE_INSTALL:-0}" = "1" ]; then
+            et_update_install >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+et_update_status() {
+    et_config_load
+    printf 'installed=%s code=%s\n' "$ET_VERSION" "$ET_VERSION_CODE"
+    printf 'available=%s\n' "$(et_state_get update.available 'none')"
+    printf 'auto=%s install=%s interval=%ss\n' "${AUTO_UPDATE:-1}" "${AUTO_UPDATE_INSTALL:-0}" "${AUTO_UPDATE_INTERVAL:-86400}"
+}
+
 # POST a JSON body. $1=url $2=json $3...=extra curl args (e.g. -H)
 et_http_post_json() {
     _url=$1
@@ -300,6 +430,31 @@ et_load_pct() {
     _load=$(cut -d' ' -f1 "$(et_p /proc/loadavg)" 2>/dev/null)
     _n=$(et_nproc)
     awk -v l="${_load:-0}" -v n="$_n" 'BEGIN { p = (l * 100.0) / (n > 0 ? n : 1); if (p > 100) p = 100; printf "%d", p }'
+}
+
+# Actual CPU busy percentage from two /proc/stat samples. Falls back to loadavg.
+et_cpu_busy_pct() {
+    _stat=$(et_p /proc/stat)
+    [ -r "$_stat" ] || { et_load_pct; return; }
+    _read_cpu() {
+        awk '/^cpu / { idle=$5+$6; total=0; for (i=2; i<=8; i++) total+=$i; print total, idle }' "$_stat" 2>/dev/null
+    }
+    _a=$(_read_cpu)
+    [ -n "$_a" ] || { et_load_pct; return; }
+    _t1=${_a% *}; _i1=${_a#* }
+    _sec=${DEMAND_SAMPLE_SEC:-1}
+    case "$_sec" in ''|*[!0-9]*) _sec=1 ;; esac
+    [ "$_sec" -gt 0 ] && sleep "$_sec"
+    _b=$(_read_cpu)
+    [ -n "$_b" ] || { et_load_pct; return; }
+    _t2=${_b% *}; _i2=${_b#* }
+    awk -v t1="$_t1" -v i1="$_i1" -v t2="$_t2" -v i2="$_i2" 'BEGIN {
+        dt=t2-t1; di=i2-i1
+        if (dt <= 0) { print 0; exit }
+        p=100.0*(dt-di)/dt
+        if (p < 0) p=0; if (p > 100) p=100
+        printf "%d", p
+    }'
 }
 
 et_screen_on() {
@@ -549,7 +704,15 @@ FORCE_VULKAN=0
 RAM_PROFILE=auto
 BATTERY_PROFILE=auto
 IDLE_THRESHOLD=8
-GAME_DETECT=1
+GAME_DETECT=0
+DEMAND_DETECT=1
+DEMAND_LOAD_PCT=75
+DEMAND_EXIT_PCT=45
+DEMAND_HITS=2
+DEMAND_SAMPLE_SEC=1
+AUTO_UPDATE=1
+AUTO_UPDATE_INSTALL=0
+AUTO_UPDATE_INTERVAL=86400
 EOF
         chmod 600 "$ET_CONFIG" 2>/dev/null || true
     fi
@@ -584,7 +747,15 @@ et_config_load() {
     RAM_PROFILE=${RAM_PROFILE:-auto}
     BATTERY_PROFILE=${BATTERY_PROFILE:-auto}
     IDLE_THRESHOLD=${IDLE_THRESHOLD:-8}
-    GAME_DETECT=${GAME_DETECT:-1}
+    GAME_DETECT=${GAME_DETECT:-0}
+    DEMAND_DETECT=${DEMAND_DETECT:-1}
+    DEMAND_LOAD_PCT=${DEMAND_LOAD_PCT:-75}
+    DEMAND_EXIT_PCT=${DEMAND_EXIT_PCT:-45}
+    DEMAND_HITS=${DEMAND_HITS:-2}
+    DEMAND_SAMPLE_SEC=${DEMAND_SAMPLE_SEC:-1}
+    AUTO_UPDATE=${AUTO_UPDATE:-1}
+    AUTO_UPDATE_INSTALL=${AUTO_UPDATE_INSTALL:-0}
+    AUTO_UPDATE_INTERVAL=${AUTO_UPDATE_INTERVAL:-86400}
 }
 
 et_config_set() {
@@ -663,14 +834,14 @@ et_profile_caps() {
     case "$_profile" in
         performance) _cap=100 ;;
         smart)
-            case "$_state" in idle) _cap=$SMART_IDLE_CAP ;; game) _cap=$SMART_GAME_CAP ;; *) _cap=$SMART_LOAD_CAP ;; esac ;;
+            case "$_state" in idle) _cap=$SMART_IDLE_CAP ;; game|demand) _cap=100 ;; *) _cap=$SMART_LOAD_CAP ;; esac ;;
         balanced)
-            case "$_state" in idle) _cap=$BALANCED_IDLE_CAP ;; game) _cap=$BALANCED_GAME_CAP ;; *) _cap=$BALANCED_LOAD_CAP ;; esac ;;
+            case "$_state" in idle) _cap=$BALANCED_IDLE_CAP ;; game|demand) _cap=100 ;; *) _cap=$BALANCED_LOAD_CAP ;; esac ;;
         battery) _cap=$BATTERY_CAP ;;
         gaming)
-            case "$_state" in idle) _cap=$GAMING_IDLE_CAP ;; game) _cap=$GAMING_GAME_CAP ;; *) _cap=$GAMING_LOAD_CAP ;; esac ;;
+            case "$_state" in idle) _cap=$GAMING_IDLE_CAP ;; game|demand) _cap=100 ;; *) _cap=$GAMING_LOAD_CAP ;; esac ;;
         custom)
-            case "$_state" in idle) _cap=$CUSTOM_IDLE_CAP ;; game) _cap=$CUSTOM_GAME_CAP ;; *) _cap=$CUSTOM_LOAD_CAP ;; esac ;;
+            case "$_state" in idle) _cap=$CUSTOM_IDLE_CAP ;; game|demand) _cap=100 ;; *) _cap=$CUSTOM_LOAD_CAP ;; esac ;;
         *) _cap=$SMART_LOAD_CAP ;;
     esac
     printf '%s' "$_cap"
@@ -716,7 +887,7 @@ et_restore_all() {
     [ -r "${MODDIR}/bin/et-ram.sh" ] && sh "${MODDIR}/bin/et-ram.sh" restore
     [ -r "${MODDIR}/bin/et-battery.sh" ] && sh "${MODDIR}/bin/et-battery.sh" restore
     [ -r "${MODDIR}/bin/et-display.sh" ] && sh "${MODDIR}/bin/et-display.sh" restore
-    rm -f "$ET_STATUS" 2>/dev/null || true
+    rm -f "$ET_STATUS" "${ET_DATA}/demand.hits" 2>/dev/null || true
 }
 
 et_human_kb() {

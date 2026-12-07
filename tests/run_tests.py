@@ -169,6 +169,12 @@ def make_mock(packages=None) -> None:
         '</body></html>\n'
     )
     (MOCK / "download.bin").write_bytes(b"dummy")
+    (MOCK / "update.json").write_text(json.dumps({
+        "version": "9.9.9",
+        "versionCode": 99999,
+        "zipUrl": "https://example.test/EnreZ-Tweaks-9.9.9.zip",
+        "sha256": "",
+    }))
 
 
 def env() -> dict:
@@ -289,19 +295,45 @@ def test_daemon() -> None:
     print("\nSmart daemon state machine")
     make_root(); make_mock()
     run_et("profile", "smart")
-    (ROOTFS / "data/adb/enreztweak/games.txt").write_text("com.example.game|test game\n")
-    (MOCK / "foreground").write_text("com.example.game\n")
+    (MOCK / "foreground").write_text("com.example.app\n")
+    w("proc/loadavg", "7.00 7.00 7.00 1/100 1234")
     shutil.rmtree(ROOTFS / "data/adb/enreztweak/cache", ignore_errors=True)
     run(MOD / "bin/et-daemon.sh", "once")
-    eq("game cap 100", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1800000")
-    eq("game governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "performance")
+    run(MOD / "bin/et-daemon.sh", "once")
+    eq("demand cap 100", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1800000")
+    eq("demand governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "performance")
+    eq("demand state", read("data/adb/enreztweak/state/effective.state"), "demand")
 
-    (MOCK / "foreground").write_text("com.example.app\n")
+    w("proc/loadavg", "0.10 0.10 0.10 1/100 1234")
+    run(MOD / "bin/et-daemon.sh", "once")
+    run(MOD / "bin/et-daemon.sh", "once")
+    eq("normal cap 70", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1300000")
+    eq("normal state", read("data/adb/enreztweak/state/effective.state"), "normal")
+
     w("sys/class/leds/lcd-backlight/brightness", "0")
-    shutil.rmtree(ROOTFS / "data/adb/enreztweak/cache", ignore_errors=True)
     run(MOD / "bin/et-daemon.sh", "once")
     eq("idle cap 40", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "800000")
     eq("idle governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "powersave")
+
+
+def test_update() -> None:
+    print("\nModule update")
+    make_root(); make_mock()
+    p = run_et("update", "check")
+    contains("update available", p.stdout, "Update available: 9.9.9")
+    p = run_et("update", "download")
+    out = p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ""
+    check("update downloaded", bool(out) and Path(out).exists(), out)
+    p = run_et("update", "install")
+    contains("update install fallback", p.stdout, "Could not install automatically")
+    run_et("update", "auto", "off")
+    eq("update auto off", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE=")[1].split("\n")[0], "0")
+    run_et("update", "install-auto", "on")
+    eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
+    p = run_et("update", "status")
+    contains("update status", p.stdout, "installed=1.3.0")
+    p = run_et("api", "update", "check")
+    contains("api update ok", p.stdout, '"ok":true')
 
 
 def test_debloat() -> None:
@@ -737,7 +769,7 @@ def main() -> int:
     print(f"EnreZ Tweaks offline tests\nworkspace: {TMP}")
     setup_module()
     tests = [
-        test_cpu_profiles, test_gpu, test_tweaks_cli, test_daemon, test_debloat, test_ram,
+        test_cpu_profiles, test_gpu, test_tweaks_cli, test_daemon, test_update, test_debloat, test_ram,
         test_battery, test_font, test_island, test_display, test_json, test_cgi, test_iris, test_thermal,
         test_boot_guard, test_uninstall, test_selftest_and_report,
     ]
