@@ -54,12 +54,9 @@ The module selects the `oneplus-nord-ce3-lite` profile from
   because the panel is IPS LCD.
 - `et device` and `et device-check` output for this model.
 
-Run on the phone:
-
-```sh
-su -c 'sh /data/adb/modules/enreztweak/bin/et device'
-su -c 'sh /data/adb/modules/enreztweak/bin/et device-check'
-```
+Run on the phone from **Magisk → EnreZ Tweaks → Action → 18) Device
+compatibility check**. The report is also under **Action → 12) Compatibility
+report**.
 
 `device-check` prints PASS/FAIL/WARN for root, profile, cpufreq, GPU nodes,
 settings, package manager, battery, thermal, island overlay and island
@@ -133,16 +130,17 @@ comfort and battery mode, not true black. Every changed key is snapshotted and
 
 ## Dynamic Island
 
-`et island install` installs the bundled `EnreZIsland.apk` (package
-`com.enrez.island`) and grants overlay, notification-listener, battery and
+**Action → 10) Dynamic Island → 1) Install / repair** installs the bundled
+`EnreZIsland.apk` (package `com.enrez.island`) and grants overlay, notification-listener, battery and
 standby permissions. It is not downloaded. The overlay is Apple-like: 124x36 dp
 black pill with camera dot, spring expansion to a 372x78 dp card, album art,
 notification and music progress, charging progress and a profile-coloured
 camera ring. It is independent Android code, not Apple's implementation.
 
-`et island stop`, `et island uninstall`, `et island smartisland` (optional
-fallback) and `et island status` are available. Uninstalling the module removes
-the island app and its listener entry.
+Start, stop, open, status, uninstall and the optional SmartIsland fallback are
+all in the same Action submenu. Uninstalling the module removes the island app
+and its listener entry. Tap the pill, then **Iris**, to open the assistant from
+the island.
 
 ## Iris and DeepSeek
 
@@ -164,12 +162,12 @@ disable another author's module automatically.
 
 ## Quick verification
 
-```sh
-su -c /data/adb/enreztweak/et report
-su -c /data/adb/enreztweak/et device-check
-su -c /data/adb/enreztweak/et selftest
-su -c /data/adb/enreztweak/et status
-```
+Use the Magisk Action menu:
+
+- **12) Compatibility report**
+- **18) Device compatibility check**
+- **14) Self-test**
+- **17) Tweaks & status**
 
 Expected on a supported device:
 

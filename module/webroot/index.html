@@ -44,6 +44,7 @@
         <div class="grid2">
           <button class="action" data-action="ram-free"><span class="ico">◐</span><b>Free RAM</b><small>kill cached apps</small></button>
           <button class="action" data-action="ram-trim"><span class="ico">✦</span><b>Trim storage</b><small>fstrim</small></button>
+          <button class="action" data-action="optimize"><span class="ico">⚡</span><b>Optimize now</b><small>Smart + auto</small></button>
           <button class="action" data-action="report"><span class="ico">⌁</span><b>Report</b><small>compatibility</small></button>
           <button class="action danger" data-action="panic"><span class="ico">!</span><b>Panic restore</b><small>stock values</small></button>
         </div>
@@ -92,7 +93,7 @@
           <option value="70">Cap 70%</option>
           <option value="90">Cap 90%</option>
         </select>
-        <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <code>et vulkan off</code>, or hold Volume Down during boot for Magisk Safe Mode.</p>
+        <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <strong>Action → 17) Tweaks &amp; status → 4) Vulkan off</strong>, or hold Volume Down during boot for Magisk Safe Mode.</p>
       </div>
 
       <div class="card">
@@ -148,6 +149,7 @@
         <div class="row">
           <button class="btn primary" data-action="ram-free">Free now</button>
           <button class="btn" data-action="ram-trim">Trim</button>
+          <button class="btn" data-action="ram-zram">ZRAM</button>
           <button class="btn" data-action="ram-status">Details</button>
         </div>
         <pre id="ram-detail" class="pre"></pre>
@@ -212,7 +214,7 @@
     <section class="view" data-view="iris" hidden>
       <div class="card">
         <div class="card-head"><h2>Iris AI</h2><span class="hint" id="iris-state">—</span></div>
-        <p class="note">Iris runs only when you ask. No background process, no wake lock. Default is DeepSeek locally through Ollama: <code>ollama pull deepseek-r1:1.5b</code>, then <code>ollama serve</code>. No key, no token quota. Cloud DeepSeek needs your key. Configure: <code>su -c /data/adb/enreztweak/iris setup</code>.</p>
+        <p class="note">Iris runs only when you ask. No background process, no wake lock. Default is DeepSeek locally through Ollama: <code>ollama pull deepseek-r1:1.5b</code>, then <code>ollama serve</code>. No key, no token quota. Cloud DeepSeek needs your key. Configure from <strong>Magisk → EnreZ Tweaks → Action → 11) Iris AI → Setup</strong>, or tap <strong>Iris</strong> in the island.</p>
         <textarea id="iris-q" class="search" rows="3" placeholder="Ask Iris something…"></textarea>
         <button class="btn primary wide" data-action="iris-ask">Ask</button>
         <pre id="iris-a" class="pre"></pre>

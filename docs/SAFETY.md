@@ -31,16 +31,13 @@ Every original value is stored under
 
 ## Recovery ladder
 
-### 1. Panic restore (module is still booting)
+### 1. Restore from the Magisk Action button
 
-From a terminal with root:
+Open **Magisk → EnreZ Tweaks → Action → 13) Restore stock values and stop**.
+This stops the daemon, restores every snapshot and disables tuning. It does not
+reboot. The same restore is available in the WebUI.
 
-```sh
-su -c /data/adb/enreztweak/et panic
-```
-
-This stops the daemon, restores every snapshot, and disables the module in the
-config. It does not reboot.
+If the Action menu cannot open, use the panic CLI as a last resort.
 
 ### 2. Magisk Safe Mode
 
@@ -152,11 +149,8 @@ if it is installed. If you installed it manually, remove it with
 
 ## Display recovery
 
-If a display setting makes the phone hard to use:
-
-```sh
-su -c /data/adb/modules/enreztweak/bin/et display restore
-```
+If a display setting makes the phone hard to use, open **Magisk → EnreZ
+Tweaks → Action → 16) Screen / display modes → 25) Restore saved display**.
 
 That restores night mode, reduced colours, animation scales, refresh rate and
 brightness snapshots. The same restore runs from `et restore` and uninstall.

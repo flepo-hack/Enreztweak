@@ -89,6 +89,38 @@ et_cmd_custom() {
     et_cmd_profile custom
 }
 
+et_cmd_gpu_mode() {
+    _mode=${1:-}
+    case "$_mode" in
+        auto|max|min|performance|powersave) ;;
+        ''|*[!0-9]*) printf 'Usage: et gpu-mode auto|max|min|<10-100>\n'; return 1 ;;
+        *) [ "$_mode" -ge 10 ] 2>/dev/null && [ "$_mode" -le 100 ] 2>/dev/null || { printf 'GPU percent must be 10-100.\n'; return 1; } ;;
+    esac
+    et_config_set GPU_MODE "$_mode"
+    et_config_load
+    sh "${_BIN}/et-gpu.sh" apply "$PROFILE" normal
+    printf 'GPU mode set to %s.\n' "$_mode"
+}
+
+et_cmd_autoswitch() {
+    case "${1:-}" in
+        on) et_config_set AUTO_SWITCH 1; printf 'Auto switch on.\n' ;;
+        off) et_config_set AUTO_SWITCH 0; printf 'Auto switch off.\n' ;;
+        *) printf 'Usage: et autoswitch on|off\n'; return 1 ;;
+    esac
+}
+
+et_cmd_optimize() {
+    et_cmd_profile smart
+    et_config_set AUTO_SWITCH 1
+    et_config_set GPU_MODE auto
+    et_config_load
+    sh "${_BIN}/et-gpu.sh" apply smart normal >/dev/null 2>&1 || true
+    sh "${_BIN}/et-display.sh" auto on >/dev/null 2>&1 || true
+    printf 'Recommended tuning applied: Smart profile, auto switch, auto GPU,\n'
+    printf 'and automatic display mode. Fine-tune from the Action menu.\n'
+}
+
 et_cmd_restore() {
     et_config_load
     sh "${_BIN}/et-daemon.sh" stop >/dev/null 2>&1 || true
@@ -166,6 +198,9 @@ et_api() {
             ;;
         custom)
             _out=$(et_cmd_custom "${1:-40}" "${2:-70}" "${3:-100}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        optimize)
+            _out=$(et_cmd_optimize) && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
         restore)
             _out=$(et_cmd_restore) && et_api_output ok "$_out" || et_api_output error "$_out"
@@ -301,6 +336,10 @@ Usage: et <command> [args]
   status [json]              show profile, device and live values
   profile <name>             performance | smart | balanced | battery | gaming | custom
   custom <idle> <load> <game>  custom caps in percent
+  optimize                   Smart + auto switch + auto GPU + auto display
+  gpu-mode auto|max|min|<10-100>  GPU cap mode
+  vulkan on|off|status       Vulkan HWUI renderer
+  autoswitch on|off          game/app profile auto switching
   apply                      re-apply the current profile now
   restore                    restore stock values and stop the daemon
   enable                     turn tuning back on
@@ -314,6 +353,8 @@ Usage: et <command> [args]
   island install [enrez|smartisland]|start|stop|open|uninstall|status
   iris [ask <text>|chat|setup|status|reset|search <q>]  (DeepSeek local default)
   report                     full compatibility report
+  device                     detected device profile
+  device-check               PASS/FAIL/WARN acceptance check
   selftest                   quick capability check
   disable-module             disable this module for the next boot
   enable-module              undo disable-module
@@ -327,6 +368,10 @@ case "${1:-status}" in
         if [ "${2:-}" = "json" ]; then et_status_json; else et_status_human; fi ;;
     profile) et_cmd_profile "${2:-}" ;;
     custom) et_cmd_custom "${2:-40}" "${3:-70}" "${4:-100}" ;;
+    optimize) et_cmd_optimize ;;
+    gpu-mode) et_cmd_gpu_mode "${2:-}" ;;
+    vulkan) sh "${_BIN}/et-gpu.sh" vulkan "${2:-status}" ;;
+    autoswitch) et_cmd_autoswitch "${2:-}" ;;
     apply)
         et_config_load
         sh "${_BIN}/et-cpu.sh" apply "$PROFILE" "${2:-normal}"

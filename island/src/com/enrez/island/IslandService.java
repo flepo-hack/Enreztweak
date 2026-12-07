@@ -153,6 +153,7 @@ public class IslandService extends Service {
         view.setResizeListener(this::resize);
         view.setOnHideListener(() -> hideFor(5));
         view.setOnMusicToggle(this::toggleMusic);
+        view.setOnIrisListener(this::openIris);
         params = new WindowManager.LayoutParams(
                 dp(124), dp(36),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -358,6 +359,18 @@ public class IslandService extends Service {
         view.setMusicPlaying(playing);
         view.setMusicProgress(position, duration);
         collapseLater(6000L);
+    }
+
+    private void openIris() {
+        try {
+            Intent intent = new Intent(this, IrisActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception ignored) {
+        }
+        if (view != null) {
+            view.setCollapsed(true);
+        }
     }
 
     private void toggleMusic() {

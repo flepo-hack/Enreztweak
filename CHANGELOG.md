@@ -1,3 +1,16 @@
+## 1.2.1
+
+- Iris is now openable from the island: tap the expanded pill and then **Iris**.
+  The new `IrisActivity` runs one question through the module CLI and exits.
+- The Magisk Action menu is now the primary interface. Added **17) Tweaks &
+  status**, **18) Device compatibility check**, **19) Optimize now** and a
+  **Restore saved display** entry.
+- New CLI helpers: `et optimize`, `et gpu-mode`, `et vulkan`, `et autoswitch`.
+- README, SAFETY, COMPATIBILITY, APPLE and WebUI text now point to the Action
+  menu instead of `su` commands.
+- Tests: 196 offline assertions and 19 Playwright WebUI checks.
+- Version 1.2.1, versionCode 12010.
+
 # Changelog
 
 ## 1.2.0

@@ -30,7 +30,7 @@ custom ROMs are supported on a best-effort, node-discovery basis.
 | R7 | Battery tuning | `bin/et-battery.sh` |
 | R8 | iPhone-style font (open SF-like face) | `bin/et-font.sh` + bundled Inter |
 | R9 | iPhone-style emoji (open fallback, user-supplied Apple font supported) | `bin/et-font.sh` |
-| R10 | Apple-like Dynamic Island | `island/` + `bin/et-island.sh` (bundled GPL-3.0 app) |
+| R10 | Apple-like Dynamic Island with Iris button | `island/` + `bin/et-island.sh` (bundled GPL-3.0 app) |
 | R11 | Iris AI assistant, on-device CLI, web search, no background process | `bin/iris` |
 | R12 | Stock / custom ROM / OxygenOS compatibility checks | `bin/et-detect.sh` |
 | R13 | No brick: boot guard, panic restore, full uninstall restore | `post-fs-data.sh`, `service.sh`, `uninstall.sh` |
@@ -135,6 +135,7 @@ real OPPs are written.
 ## 7. Iris AI
 
 - Runs only when invoked. No service, no wake lock, no background process.
+- Opens from the expanded island's Iris button or the Action menu.
 - Default provider: `deepseek-local` through Ollama (`deepseek-r1:1.5b`), no
   key, no token quota.
 - Other providers: `deepseek` (official API), `ollama`, `openai`, `openrouter`,

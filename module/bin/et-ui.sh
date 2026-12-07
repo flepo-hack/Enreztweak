@@ -58,6 +58,9 @@ et_ui_main() {
         printf ' 14) Self-test\n'
         printf ' 15) Open WebUI in browser\n'
         printf ' 16) Screen / display modes\n'
+        printf ' 17) Tweaks & status (CPU/GPU/RAM/battery/thermal)\n'
+        printf ' 18) Device compatibility check\n'
+        printf ' 19) Optimize now (Smart + auto GPU + auto display)\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -82,6 +85,12 @@ et_ui_main() {
             14) sh "${_BIN}/et" selftest; et_ui_pause ;;
             15) sh "${_BIN}/et-webui.sh"; et_ui_pause ;;
             16) et_ui_display ;;
+            17) et_ui_tweaks ;;
+            18) sh "${_BIN}/et-detect.sh" device-check; et_ui_pause ;;
+            19)
+                printf 'Apply Smart profile, auto switching, auto GPU and auto display? [y/N]: '
+                read -r _a
+                case "$_a" in [Yy]*) sh "${_BIN}/et" optimize; et_ui_pause ;; *) printf 'Cancelled.\n'; et_ui_pause ;; esac ;;
             0|q|Q) break ;;
             *) ;;
         esac
@@ -188,7 +197,7 @@ et_ui_display() {
     while :; do
         et_ui_clear
         et_ui_header
-        printf 'Screen / OLED-like\n\n'
+        printf 'Screen / display modes\n\n'
         printf '  1) OLED-like mode on\n'
         printf '  2) OLED-like mode off\n'
         printf '  3) Auto display on\n'
@@ -213,6 +222,7 @@ et_ui_display() {
         printf ' 22) Animations on\n'
         printf ' 23) Brightness\n'
         printf ' 24) Status\n'
+        printf ' 25) Restore saved display\n'
         printf '  0) Back\n\nchoice> '
         read -r _c || return
         case "$_c" in
@@ -240,6 +250,60 @@ et_ui_display() {
             22) sh "${_BIN}/et-display.sh" animations on; et_ui_pause ;;
             23) printf 'brightness 0-100 (blank = auto)> '; read -r _b; sh "${_BIN}/et-display.sh" set brightness "${_b:-auto}"; et_ui_pause ;;
             24) sh "${_BIN}/et-display.sh" status; et_ui_pause ;;
+            25) sh "${_BIN}/et-display.sh" restore; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_tweaks() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Tweaks and live status\n\n'
+        printf '  1) CPU status\n'
+        printf '  2) GPU status\n'
+        printf '  3) GPU mode (auto/max/min/10-100)\n'
+        printf '  4) Vulkan HWUI on/off/status\n'
+        printf '  5) RAM status\n'
+        printf '  6) Free RAM now\n'
+        printf '  7) Trim filesystems (fstrim)\n'
+        printf '  8) ZRAM status\n'
+        printf '  9) Battery status\n'
+        printf ' 10) Thermal status\n'
+        printf ' 11) Thermal relax on/off\n'
+        printf ' 12) Auto switch on/off\n'
+        printf ' 13) Re-apply current profile\n'
+        printf ' 14) Optimize now (Smart + auto GPU + auto display)\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-cpu.sh" status; et_ui_pause ;;
+            2) sh "${_BIN}/et-gpu.sh" status; et_ui_pause ;;
+            3)
+                printf 'GPU mode [auto/max/min/10-100]: '
+                read -r _m
+                sh "${_BIN}/et" gpu-mode "$_m"; et_ui_pause ;;
+            4)
+                printf 'Vulkan [on/off/status]: '
+                read -r _v
+                sh "${_BIN}/et" vulkan "$_v"; et_ui_pause ;;
+            5) sh "${_BIN}/et-ram.sh" status; et_ui_pause ;;
+            6) sh "${_BIN}/et-ram.sh" free; et_ui_pause ;;
+            7) sh "${_BIN}/et-ram.sh" trim; et_ui_pause ;;
+            8) sh "${_BIN}/et-ram.sh" zram; et_ui_pause ;;
+            9) sh "${_BIN}/et-battery.sh" status; et_ui_pause ;;
+            10) sh "${_BIN}/et-thermal.sh" status; et_ui_pause ;;
+            11)
+                printf 'Thermal relax [on/off/status]: '
+                read -r _r
+                sh "${_BIN}/et-thermal.sh" relax "$_r"; et_ui_pause ;;
+            12)
+                printf 'Auto switch [on/off]: '
+                read -r _a
+                sh "${_BIN}/et" autoswitch "$_a"; et_ui_pause ;;
+            13) sh "${_BIN}/et" apply; et_ui_pause ;;
+            14) sh "${_BIN}/et" optimize; et_ui_pause ;;
             0) return ;;
         esac
     done

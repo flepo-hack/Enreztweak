@@ -47,6 +47,7 @@ public class IslandView extends FrameLayout {
     private final TextView title;
     private final TextView subtitle;
     private final ImageView action;
+    private final TextView irisButton;
     private final ProgressBar progress;
     private final GradientDrawable background;
 
@@ -54,6 +55,7 @@ public class IslandView extends FrameLayout {
     private Runnable hideListener;
     private Runnable clickAction;
     private Runnable musicToggle;
+    private Runnable irisListener;
     private ValueAnimator animator;
 
     private boolean musicMode;
@@ -129,6 +131,29 @@ public class IslandView extends FrameLayout {
         });
         content.addView(action, new LinearLayout.LayoutParams(dp(34), dp(34)));
 
+        irisButton = new TextView(context);
+        irisButton.setText("Iris");
+        irisButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        irisButton.setTextColor(WHITE);
+        irisButton.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        irisButton.setGravity(Gravity.CENTER);
+        irisButton.setPadding(dp(10), 0, dp(10), 0);
+        GradientDrawable irisBg = new GradientDrawable();
+        irisBg.setColor(0x33B388FF);
+        irisBg.setCornerRadius(dp(14));
+        irisBg.setStroke(dp(1), 0x66B388FF);
+        irisButton.setBackground(irisBg);
+        irisButton.setVisibility(GONE);
+        irisButton.setOnClickListener(v -> {
+            if (irisListener != null) {
+                irisListener.run();
+            }
+        });
+        LinearLayout.LayoutParams irisParams = new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, dp(28));
+        irisParams.leftMargin = dp(6);
+        content.addView(irisButton, irisParams);
+
         progress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(1000);
         progress.setProgress(0);
@@ -184,6 +209,10 @@ public class IslandView extends FrameLayout {
         musicToggle = listener;
     }
 
+    public void setOnIrisListener(Runnable listener) {
+        irisListener = listener;
+    }
+
     public boolean isMusicMode() {
         return musicMode;
     }
@@ -193,6 +222,7 @@ public class IslandView extends FrameLayout {
         icon.setVisibility(GONE);
         textBox.setVisibility(GONE);
         action.setVisibility(GONE);
+        irisButton.setVisibility(GONE);
         progress.setVisibility(GONE);
         content.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         musicMode = false;
@@ -313,6 +343,7 @@ public class IslandView extends FrameLayout {
         }
         Drawable drawable = getResources().getDrawable(R.drawable.ic_island, getContext().getTheme());
         setContent(drawable, name, detail.toString(), false, null);
+        irisButton.setVisibility(VISIBLE);
         progress.setVisibility(GONE);
         clickAction = () -> setCollapsed(true);
         musicMode = false;
@@ -333,6 +364,7 @@ public class IslandView extends FrameLayout {
             action.setVisibility(GONE);
             musicToggle = null;
         }
+        irisButton.setVisibility(GONE);
     }
 
     private void setProgress(int value, int max) {

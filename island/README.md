@@ -14,6 +14,9 @@ code, not Apple's implementation.
   boot completed, notification listener. No network permission.
 - Status source: `status` file in the app's external files directory, written by
   the module, with `/data/local/tmp/enreztweak_public` as a fallback.
+- Iris: tap the expanded pill's **Iris** button. `IrisActivity` runs one
+  `/data/adb/modules/enreztweak/bin/iris ask ...` command through `su` and exits.
+  It is not a service and holds no key.
 
 ## Build
 
@@ -28,10 +31,10 @@ first build and reuses it afterwards. The resulting APK is copied to
 
 ## Runtime
 
-The module installs it with `pm install -r -g`, grants overlay and notification
-access, and starts `IslandService` with an explicit `com.enrez.island.START`
-action. `et island stop` stops the service; `et island uninstall` removes the
-app and its listener entry.
+The module installs it from **Magisk → EnreZ Tweaks → Action → 10) Dynamic
+Island → 1) Install / repair**, grants overlay and notification access, and
+starts `IslandService` with an explicit `com.enrez.island.START` action. The
+same Action submenu starts, stops, opens and uninstalls it.
 
 The service is intentionally small: a single overlay view, a notification
 listener, a media-session query, a battery receiver, and a 2 s music / 5 s

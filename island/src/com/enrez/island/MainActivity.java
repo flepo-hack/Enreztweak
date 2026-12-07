@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         root.addView(button("Start island", v -> startIsland()), marginTop(18));
         root.addView(button("Stop island", v -> stopIsland()), marginTop(8));
         root.addView(button("Hide for 5 minutes", v -> hideForFive()), marginTop(8));
+        root.addView(button("Open Iris AI", v -> startActivity(new Intent(this, IrisActivity.class))), marginTop(8));
 
         root.addView(text("What it shows", 15, WHITE, true), marginTop(24));
         root.addView(check("Notifications", Prefs.showNotifications(this), "show_notifications"), marginTop(8));
@@ -63,8 +64,9 @@ public class MainActivity extends Activity {
         root.addView(check("Charging and battery", Prefs.showBattery(this), "show_battery"), marginTop(6));
         root.addView(check("Profile and temperature", Prefs.showProfile(this), "show_profile"), marginTop(6));
 
-        root.addView(text("Tap the pill to expand. Long-press it to hide for 5 minutes. "
-                + "The module removes the app and its permissions with `et island uninstall`.", 12, DIM, false), marginTop(18));
+        root.addView(text("Tap the pill to expand. Tap Iris in the expanded card to ask a question. "
+                + "Long-press the pill to hide for 5 minutes. The module removes the app and "
+                + "its permissions from the Magisk Action menu.", 12, DIM, false), marginTop(18));
         root.addView(text("OnePlus Nord CE 3 Lite: this device has an IPS LCD, not OLED. "
                 + "The OLED-like mode reduces white point and uses dark UI; it does not make the panel OLED.", 12, DIM, false), marginTop(10));
 

@@ -25,9 +25,9 @@ button. A WebUI is included for KernelSU, WebUI X and MMRL.
 | Battery | Adaptive battery, scan-off, app standby, device idle, CPU idle governor. |
 | Font | Open SF-like **Inter** (SIL OFL) overlaid on the active sans-serif family. Optional user-supplied SF Pro via `et font apple`. |
 | Emoji | Open **Twemoji** (CC-BY 4.0). Optional Apple Color Emoji converted from a user-supplied TTC. Apple assets are never bundled. |
-| Dynamic Island | Built-in **EnreZ Island** APK, bundled and signed. Apple-like black pill, camera dot, spring expansion, notification/music progress, charging, profile and temperature. SmartIsland is optional. |
+| Dynamic Island | Built-in **EnreZ Island** APK, bundled and signed. Apple-like black pill, camera dot, spring expansion, notification/music progress, charging, profile and temperature, plus an **Iris** button. SmartIsland is optional. |
 | Screen | OLED-like, **auto** and **custom** modes. Night light, colour, temperature, peak/min Hz, animations, brightness. All reversible. |
-| Iris AI | On-demand CLI assistant with web search. **DeepSeek local by default** (Ollama, no key, unlimited), DeepSeek API, Ollama, OpenRouter, OpenAI, Groq, Grok/xAI, Gemini. No daemon, no wake lock, no bundled key. |
+| Iris AI | On-demand CLI assistant with web search. **DeepSeek local by default** (Ollama, no key, unlimited), DeepSeek API, Ollama, OpenRouter, OpenAI, Groq, Grok/xAI, Gemini. No daemon, no wake lock, no bundled key. Also opens from the island. |
 | Safety | Boot guard, snapshots, thermal guard, panic restore, full uninstall restore. |
 
 ## Install
@@ -38,7 +38,7 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download `EnreZ-Tweaks-1.2.0.zip` from Releases.
+1. Download `EnreZ-Tweaks-1.2.1.zip` from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
@@ -138,7 +138,8 @@ et emoji off
 
 ## Dynamic Island
 
-`et island install` installs the bundled **EnreZ Island** APK
+Open **Magisk → EnreZ Tweaks → Action → 10) Dynamic Island → 1) Install /
+repair**. The Action menu installs the bundled **EnreZ Island** APK
 (`com.enrez.island`) with `pm install` and grants:
 
 - display over other apps,
@@ -152,37 +153,29 @@ a 372x78 dp card, album art, notification and music progress bars, charging
 progress and a profile-coloured camera ring. Long-press the pill to hide it for
 five minutes. It needs no network permission and no account.
 
-```sh
-et island install          # bundled EnreZ Island
-et island start | stop
-et island open
-et island status
-et island uninstall
-et island install smartisland   # optional GPL-3.0 fallback, downloaded
-```
+Everything is available in the Action menu: install/repair, start, stop, open,
+status, uninstall, and the optional SmartIsland fallback. Tap the island to
+expand it, then tap **Iris** to ask a question without leaving the island.
 
 SmartIsland is **not** bundled and is no longer the default. Uninstalling the
 module removes the built-in island and its listener entry.
 
 ## Iris AI
 
-Iris is a shell script. It runs only when you call it. There is no service, no
-wake lock, and no background process.
+Open **Magisk → EnreZ Tweaks → Action → 11) Iris AI**. The menu has Setup,
+Chat, Status, One question and Reset history. Iris runs only when you ask; there
+is no service, no wake lock and no background process.
 
-```sh
-su -c /data/adb/enreztweak/iris setup
-su -c /data/adb/enreztweak/iris ask "what is the weather in Helsinki?"
-su -c /data/adb/enreztweak/iris chat
-```
-
-Default: **DeepSeek locally** through Ollama.
+Default: **DeepSeek locally** through Ollama. If Ollama is already installed on
+the phone or LAN, pull the model once and keep the server running:
 
 ```sh
 ollama pull deepseek-r1:1.5b
 ollama serve
-su -c /data/adb/enreztweak/iris setup   # choose 1
-su -c /data/adb/enreztweak/iris ask "hello"
 ```
+
+Then choose **1) DeepSeek local** in the Action setup menu. On the island, tap
+the pill and then **Iris**. No `su` command is required.
 
 Providers: DeepSeek local (default), DeepSeek API, Ollama, OpenRouter, OpenAI,
 Groq, Grok/xAI, Gemini, local Grok-compatible, and any OpenAI-compatible
@@ -212,16 +205,16 @@ See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Short version:
 
 - Primary target: OxygenOS / ColorOS / Realme UI.
 - **OnePlus Nord CE 3 Lite 5G** (CPH2467/CPH2465, SM6375): dedicated profile,
-  120 Hz display ceiling and `et device-check`.
+  120 Hz display ceiling and an Action-menu device check.
 - Stock AOSP and custom ROMs: best effort, based on runtime node discovery.
 - Samsung One UI, Xiaomi MIUI/HyperOS: partial debloat catalogues, same tuning
   engine.
 - Unsupported: devices where the kernel hides `cpufreq`, or where the vendor
   blocks sysfs writes. RAM and debloat still work.
 
-Run `et report` for a full capability report. It lists every CPU cluster, GPU
-node, thermal zone, and conflicting performance module it finds. Run
-`et device-check` on the phone for PASS/FAIL/WARN acceptance checks.
+Use **Action → 12) Compatibility report** for every CPU cluster, GPU node,
+thermal zone and conflicting performance module. Use **Action → 18) Device
+compatibility check** for PASS/FAIL/WARN acceptance checks on the phone.
 
 ## Safety and recovery
 
@@ -258,10 +251,10 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.2.0.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.2.1.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
-python3 tests/run_tests.py # 180+ offline assertions against a fake root
+python3 tests/run_tests.py # 190+ offline assertions against a fake root
 node tests/webui.mjs       # Playwright/Chromium WebUI test + screenshots
 shellcheck -S warning -s sh module/bin/* module/*.sh
 ```

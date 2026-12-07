@@ -256,6 +256,35 @@ def test_gpu() -> None:
     eq("gpu restore max", read(base + "/devfreq/max_freq"), "800000000")
 
 
+def test_tweaks_cli() -> None:
+    print("\nTweaks CLI")
+    make_root(); make_mock()
+    p = run_et("gpu-mode", "max")
+    contains("gpu-mode max output", p.stdout, "GPU mode set to max")
+    eq("gpu-mode config", read("data/adb/enreztweak/config.conf").split("GPU_MODE=")[1].split("\n")[0], "max")
+    eq("gpu-mode applied", read("sys/class/kgsl/kgsl-3d0/devfreq/max_freq"), "800000000")
+
+    run_et("vulkan", "on")
+    check("vulkan flag", exists("data/adb/enreztweak/vulkan.on"))
+    p = run_et("vulkan", "status")
+    contains("vulkan status", p.stdout, "vulkan: on")
+    run_et("vulkan", "off")
+    check("vulkan flag removed", not exists("data/adb/enreztweak/vulkan.on"))
+
+    run_et("autoswitch", "off")
+    eq("autoswitch off config", read("data/adb/enreztweak/config.conf").split("AUTO_SWITCH=")[1].split("\n")[0], "0")
+
+    p = run_et("optimize")
+    contains("optimize output", p.stdout, "Recommended tuning applied")
+    cfg = read("data/adb/enreztweak/config.conf")
+    eq("optimize profile", cfg.split("PROFILE=")[1].split("\n")[0], "smart")
+    eq("optimize auto switch", cfg.split("AUTO_SWITCH=")[1].split("\n")[0], "1")
+    eq("optimize gpu mode", cfg.split("GPU_MODE=")[1].split("\n")[0], "auto")
+    eq("optimize display", read("data/adb/enreztweak/state/display.mode"), "auto")
+    p = run_et("api", "optimize")
+    contains("api optimize ok", p.stdout, '"ok":true')
+
+
 def test_daemon() -> None:
     print("\nSmart daemon state machine")
     make_root(); make_mock()
@@ -708,7 +737,7 @@ def main() -> int:
     print(f"EnreZ Tweaks offline tests\nworkspace: {TMP}")
     setup_module()
     tests = [
-        test_cpu_profiles, test_gpu, test_daemon, test_debloat, test_ram,
+        test_cpu_profiles, test_gpu, test_tweaks_cli, test_daemon, test_debloat, test_ram,
         test_battery, test_font, test_island, test_display, test_json, test_cgi, test_iris, test_thermal,
         test_boot_guard, test_uninstall, test_selftest_and_report,
     ]

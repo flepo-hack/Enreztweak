@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.2.0',
+  version: '1.2.1',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -54,7 +54,8 @@ const packages = [
 function stub({ status, packages }) {
   const responses = {
     status,
-    report: { ok: true, report: 'EnreZ Tweaks 1.2.0 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    optimize: { ok: true, message: 'Recommended tuning applied: Smart profile, auto switch, auto GPU and auto display.' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.2.1 — compatibility report\nDevice: SM8550\nVerdict: READY' },
     log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=70%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
@@ -137,6 +138,11 @@ check('cluster rows', (await page.locator('.cluster').count()) === 2);
 
 await page.screenshot({ path: path.join(shots, 'webui-home.png') });
 await page.screenshot({ path: path.join(shots, 'webui-home-full.png'), fullPage: true });
+
+check('optimize button', (await page.locator('[data-action="optimize"]').count()) === 1);
+await page.locator('[data-action="optimize"]').click();
+await page.waitForTimeout(300);
+check('optimize toast', (await page.textContent('#toast')).includes('Recommended'));
 
 await page.locator('.profile[data-profile="performance"]').click();
 await page.waitForTimeout(300);

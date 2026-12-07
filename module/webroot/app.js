@@ -230,11 +230,13 @@
     switch (action) {
       case 'ram-free': return run('ram-free');
       case 'ram-trim': return run('ram-trim');
+      case 'ram-zram': return run('ram-zram');
       case 'ram-status': {
         const r = await bridge('ram-status');
         $('#ram-detail').textContent = (r && (r.message || r.report)) || '—';
         return r;
       }
+      case 'optimize': return run('optimize');
       case 'report': await loadReport(); showTab('report'); return;
       case 'log': await loadLog(); showTab('report'); return;
       case 'panic': {
