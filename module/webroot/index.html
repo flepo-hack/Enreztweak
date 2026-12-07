@@ -96,11 +96,13 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>OLED-like screen</h2><span class="hint" id="display-state">—</span></div>
-        <p class="note">Dark UI, warm night light, reduced white point, 0.5x animations and a 120 Hz peak. On an IPS LCD this is comfort and battery, not true OLED black.</p>
+        <div class="card-head"><h2>Display modes</h2><span class="hint" id="display-state">—</span></div>
+        <p class="note">OLED-like, auto and custom modes: dark UI, night light, colour, temperature, peak/min Hz, animations and brightness. Auto adapts; every value is reversible. On an IPS LCD this is comfort and battery, not true OLED black.</p>
         <div class="row">
-          <button class="btn primary" data-action="oled-on">Enable</button>
-          <button class="btn" data-action="oled-off">Disable</button>
+          <button class="btn primary" data-action="oled-on">OLED on</button>
+          <button class="btn" data-action="oled-off">OLED off</button>
+          <button class="btn" data-action="auto-on">Auto on</button>
+          <button class="btn" data-action="auto-off">Auto off</button>
           <button class="btn" data-action="display-status">Status</button>
         </div>
         <label class="switch-row"><span>Refresh rate<small>peak / minimum</small></span>
@@ -110,6 +112,30 @@
             <option value="90">90 Hz</option>
             <option value="120">120 Hz</option>
           </select></label>
+        <label class="switch-row"><span>Colour<small>vendor-dependent</small></span>
+          <select id="color-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="vivid">Vivid</option>
+            <option value="natural">Natural</option>
+            <option value="srgb">sRGB</option>
+          </select></label>
+        <label class="switch-row"><span>Night light<small>warm / cool / auto</small></span>
+          <select id="night-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select></label>
+        <label class="switch-row"><span>Night temperature<small>2200-6500 K</small></span>
+          <select id="temp-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="3400">Warm 3400 K</option>
+            <option value="5000">Cool 5000 K</option>
+          </select></label>
+        <div class="row">
+          <input class="search" id="brightness-pct" type="number" min="0" max="100" placeholder="Brightness 0-100">
+          <button class="btn" data-action="brightness-apply">Set</button>
+        </div>
+        <p class="note">Custom wizard is in the terminal: <code>et display custom</code>. Every value is saved; <code>et display restore</code> reverts all.</p>
         <pre id="display-detail" class="pre"></pre>
       </div>
     </section>
@@ -162,7 +188,7 @@
 
       <div class="card">
         <div class="card-head"><h2>Emoji</h2><span class="hint" id="emoji-state">—</span></div>
-        <p class="note">Twemoji is open (CC-BY 4.0). Apple Color Emoji is proprietary and uses the sbix format, which Android cannot render. The backend accepts an Android-compatible file you supply.</p>
+        <p class="note">Twemoji is open (CC-BY 4.0). Apple Color Emoji is proprietary and uses sbix. Convert a file you own with <code>tools/convert-apple-emoji.sh</code>, then apply the Android TTF.</p>
         <div class="row">
           <button class="btn primary" data-action="emoji-twemoji">Apply Twemoji</button>
           <button class="btn" data-action="emoji-off">Remove</button>
@@ -173,7 +199,7 @@
 
       <div class="card">
         <div class="card-head"><h2>Dynamic Island</h2><span class="hint" id="island-state">—</span></div>
-        <p class="note">Built-in EnreZ Island: black pill overlay with notifications, music, charging and live profile/temperature. Bundled in the module, no download, no network. Long-press the pill to hide it for 5 minutes. Fully removable.</p>
+        <p class="note">Built-in EnreZ Island: an Apple-like black pill with camera dot, spring expansion, notification and music progress, charging and live profile/temperature. Independent Android code, no download, no network. Long-press to hide for 5 minutes.</p>
         <div class="row">
           <button class="btn primary" data-action="island-install">Install / repair</button>
           <button class="btn" data-action="island-open">Open</button>
@@ -186,7 +212,7 @@
     <section class="view" data-view="iris" hidden>
       <div class="card">
         <div class="card-head"><h2>Iris AI</h2><span class="hint" id="iris-state">—</span></div>
-        <p class="note">Iris runs only when you ask. No background process, no wake lock. Configure a provider once in a terminal: <code>su -c /data/adb/enreztweak/iris setup</code>. Local Ollama is unlimited; cloud providers have their own quota.</p>
+        <p class="note">Iris runs only when you ask. No background process, no wake lock. Default is DeepSeek locally through Ollama: <code>ollama pull deepseek-r1:1.5b</code>, then <code>ollama serve</code>. No key, no token quota. Cloud DeepSeek needs your key. Configure: <code>su -c /data/adb/enreztweak/iris setup</code>.</p>
         <textarea id="iris-q" class="search" rows="3" placeholder="Ask Iris something…"></textarea>
         <button class="btn primary wide" data-action="iris-ask">Ask</button>
         <pre id="iris-a" class="pre"></pre>
@@ -194,12 +220,12 @@
       <div class="card">
         <div class="card-head"><h2>Providers</h2></div>
         <dl class="kv">
-          <dt>OpenRouter</dt><dd>free models, one key</dd>
-          <dt>OpenAI / Groq</dt><dd>your key, fast</dd>
+          <dt>DeepSeek local</dt><dd>Ollama, no key, unlimited, default</dd>
+          <dt>DeepSeek API</dt><dd>your key, cloud</dd>
+          <dt>Ollama</dt><dd>any local model, no key</dd>
+          <dt>OpenRouter / OpenAI / Groq</dt><dd>your key</dd>
           <dt>Grok / xAI</dt><dd>your key, cloud</dd>
-          <dt>Local Grok-compatible</dt><dd>Ollama/llama.cpp, no key, unlimited</dd>
           <dt>Gemini</dt><dd>your key</dd>
-          <dt>Ollama</dt><dd>local, no key, unlimited</dd>
         </dl>
       </div>
     </section>

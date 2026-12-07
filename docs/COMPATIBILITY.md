@@ -100,24 +100,57 @@ confirmed on the phone. `et device-check` is the on-device acceptance test.
 - If the ROM ships a custom font engine (e.g. a theme picker), the overlay may
   be ignored. That is not a bug you can fix from sysfs.
 
-## Display tuning (OLED-like)
+## Display tuning
 
-`et display oled on` saves the current values and then sets dark UI, night
-display at 3400 K, reduced bright colours, 0.5x animation scales and a 120 Hz
-peak / 60 Hz minimum where the ROM supports those settings. `et display oled
-off` restores every saved value. On an LCD panel this is a comfort and battery
-mode, not true black. `et display refresh 60|90|120|auto`, `et display night
-on|off|auto` and `et display brightness 0-100` are separate, reversible
-controls.
+Three modes, all reversible:
+
+- `et display oled on|off`: dark UI, 3400 K night light, reduced bright colours,
+  0.5x animations, 120 Hz peak / 60 Hz minimum.
+- `et display auto on|off`: adaptive night mode, 120 Hz peak / 60 Hz minimum,
+  auto brightness, 1x animations.
+- `et display custom`: interactive wizard for peak/min Hz, night mode,
+  temperature, animations, brightness and colour.
+
+Fine-grained commands:
+
+```sh
+et display set peak 60|90|120|auto
+et display set min 60|90|120|auto
+et display set night on|off|auto
+et display set temp 2200-6500|auto
+et display set anim on|off|fast
+et display set brightness 0-100|auto
+et display set color vivid|natural|srgb|auto
+et display color vivid|natural|srgb|auto
+et display temp 3400
+et display restore
+```
+
+Colour mode names are mapped to vendor settings `display_color_mode` and
+`screen_color_mode`; some ROMs ignore them. On an LCD panel OLED-like is a
+comfort and battery mode, not true black. Every changed key is snapshotted and
+`et display restore` reverts it.
 
 ## Dynamic Island
 
 `et island install` installs the bundled `EnreZIsland.apk` (package
 `com.enrez.island`) and grants overlay, notification-listener, battery and
-standby permissions. It is not downloaded. `et island stop`, `et island
-uninstall`, `et island smartisland` (optional fallback) and `et island status`
-are available. Uninstalling the module removes the island app and its listener
-entry.
+standby permissions. It is not downloaded. The overlay is Apple-like: 124x36 dp
+black pill with camera dot, spring expansion to a 372x78 dp card, album art,
+notification and music progress, charging progress and a profile-coloured
+camera ring. It is independent Android code, not Apple's implementation.
+
+`et island stop`, `et island uninstall`, `et island smartisland` (optional
+fallback) and `et island status` are available. Uninstalling the module removes
+the island app and its listener entry.
+
+## Iris and DeepSeek
+
+Iris is on-demand only. The default provider is `deepseek-local` via Ollama
+(`deepseek-r1:1.5b`), which needs no key and has no token quota. `deepseek` uses
+the official DeepSeek API with a key. Other providers remain available. A local
+model's real limit is phone RAM and speed; a 1.5B model is the safe starting
+point for 8 GB devices.
 
 ## Known conflicts
 

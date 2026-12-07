@@ -30,7 +30,7 @@ custom ROMs are supported on a best-effort, node-discovery basis.
 | R7 | Battery tuning | `bin/et-battery.sh` |
 | R8 | iPhone-style font (open SF-like face) | `bin/et-font.sh` + bundled Inter |
 | R9 | iPhone-style emoji (open fallback, user-supplied Apple font supported) | `bin/et-font.sh` |
-| R10 | iPhone-style Dynamic Island | `bin/et-island.sh` (installs SmartIsland, GPL-3.0) |
+| R10 | Apple-like Dynamic Island | `island/` + `bin/et-island.sh` (bundled GPL-3.0 app) |
 | R11 | Iris AI assistant, on-device CLI, web search, no background process | `bin/iris` |
 | R12 | Stock / custom ROM / OxygenOS compatibility checks | `bin/et-detect.sh` |
 | R13 | No brick: boot guard, panic restore, full uninstall restore | `post-fs-data.sh`, `service.sh`, `uninstall.sh` |
@@ -54,9 +54,9 @@ These are deliberately not claimed, because claiming them would be false:
    Apple font files, `et-font.sh` can install them from a file the user
    supplies; the module never downloads them.
 4. **"Dynamic Island exactly like iPhone" is an app, not a kernel tweak.** The
-   module installs the open-source SmartIsland app and grants it the permissions
-   it needs. The result is an Android implementation of the island, not Apple's
-   proprietary code.
+   module bundles its own open-source `com.enrez.island` app: black pill, camera
+   dot, spring expansion, progress bars. The result is an Android implementation
+   of the island, not Apple's proprietary code.
 5. **Iris cannot be both cloud-quality, free and unlimited.** No hosted LLM is
    unlimited without a quota. Iris supports (a) any OpenAI-compatible endpoint
    with the user's key, (b) free-tier providers, and (c) a fully local Ollama /
@@ -135,8 +135,10 @@ real OPPs are written.
 ## 7. Iris AI
 
 - Runs only when invoked. No service, no wake lock, no background process.
-- Providers: `openai`, `openrouter`, `groq`, `gemini`, `ollama`, `custom`
-  (OpenAI-compatible).
+- Default provider: `deepseek-local` through Ollama (`deepseek-r1:1.5b`), no
+  key, no token quota.
+- Other providers: `deepseek` (official API), `ollama`, `openai`, `openrouter`,
+  `groq`, `gemini`, `grok`, `custom` (OpenAI-compatible).
 - Web search: DuckDuckGo HTML. Set `IRIS_SEARCH=off` to disable it.
 - Conversation stored locally in `/data/adb/enreztweak/iris/history`.
 - System instruction: "You are Iris. Be helpful and nice. Search the web when
@@ -158,9 +160,10 @@ real OPPs are written.
 
 1. `shellcheck` passes on every shell script (severity: warning).
 2. `tests/run_tests.py` exercises CPU clamping, profile application/restore,
-   debloat filtering, thermal guard and JSON escaping against a fake root.
-3. `tests/webui.mjs` loads the WebUI in headless Chromium, stubs the bridge,
-   switches a profile and captures a screenshot.
+   debloat filtering, thermal guard, display modes and JSON escaping against a
+   fake root.
+3. `tests/webui.mjs` loads the WebUI with Playwright/Chromium, stubs the bridge,
+   switches a profile, exercises display controls and captures screenshots.
 4. `tools/build.sh` produces a ZIP whose root contains `module.prop`, and whose
    `customize.sh` is syntactically valid.
 5. The ZIP installs in Magisk's installer logic (structure check) and

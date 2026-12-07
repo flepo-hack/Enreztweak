@@ -55,7 +55,8 @@ public class IslandService extends Service {
         @Override
         public void run() {
             refresh();
-            handler.postDelayed(this, 5000L);
+            long delay = view != null && view.isMusicMode() ? 2000L : 5000L;
+            handler.postDelayed(this, delay);
         }
     };
 
@@ -153,7 +154,7 @@ public class IslandService extends Service {
         view.setOnHideListener(() -> hideFor(5));
         view.setOnMusicToggle(this::toggleMusic);
         params = new WindowManager.LayoutParams(
-                dp(56), dp(28),
+                dp(124), dp(36),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -161,7 +162,12 @@ public class IslandService extends Service {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = dp(8);
+        params.y = dp(10);
+        params.setTitle("EnreZ Island");
+        if (Build.VERSION.SDK_INT >= 28) {
+            params.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
         try {
             windowManager.addView(view, params);
         } catch (Exception e) {
@@ -186,8 +192,8 @@ public class IslandService extends Service {
         if (view == null || params == null || windowManager == null) {
             return;
         }
-        params.width = Math.max(dp(40), width);
-        params.height = Math.max(dp(24), height);
+        params.width = Math.max(dp(90), width);
+        params.height = Math.max(dp(30), height);
         try {
             windowManager.updateViewLayout(view, params);
         } catch (Exception ignored) {
@@ -274,7 +280,8 @@ public class IslandService extends Service {
         }
     }
 
-    public void showNotification(String pkg, String title, String text, PendingIntent pending) {
+    public void showNotification(String pkg, String title, String text, PendingIntent pending,
+                                 int progress, int progressMax) {
         if (view == null || Prefs.isHidden(this) || !Prefs.showNotifications(this)) {
             return;
         }
@@ -293,7 +300,8 @@ public class IslandService extends Service {
             } catch (Exception ignored) {
             }
         };
-        view.showNotification(icon, title == null ? pkg : title, text == null ? "" : text, click);
+        view.showNotification(icon, title == null ? pkg : title, text == null ? "" : text,
+                progress, progressMax, click);
         collapseLater(4500L);
     }
 
@@ -324,7 +332,14 @@ public class IslandService extends Service {
             return;
         }
         boolean playing = playback.getState() == PlaybackState.STATE_PLAYING;
+        long duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+        long position = playback.getPosition();
         String key = title + "|" + artist + "|" + playing;
+        if (key.equals(lastMusicKey) && view.isMusicMode()) {
+            view.setMusicPlaying(playing);
+            view.setMusicProgress(position, duration);
+            return;
+        }
         if (key.equals(lastMusicKey) && !view.isMusicMode()) {
             return;
         }
@@ -341,6 +356,7 @@ public class IslandService extends Service {
         }
         view.showMusic(icon, title, artist == null ? "" : artist, playing, this::toggleMusic);
         view.setMusicPlaying(playing);
+        view.setMusicProgress(position, duration);
         collapseLater(6000L);
     }
 

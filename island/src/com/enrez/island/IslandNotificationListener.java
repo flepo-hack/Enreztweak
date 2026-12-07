@@ -48,9 +48,12 @@ public class IslandNotificationListener extends NotificationListenerService {
         if ((title == null || title.isEmpty()) && (body == null || body.isEmpty())) {
             return;
         }
+        int progress = extras.getInt(Notification.EXTRA_PROGRESS, -1);
+        int progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
         IslandService service = IslandService.get();
         if (service != null) {
-            service.showNotification(sbn.getPackageName(), title, body, notification.contentIntent);
+            service.showNotification(sbn.getPackageName(), title, body, notification.contentIntent,
+                    progress, progressMax);
         }
     }
 

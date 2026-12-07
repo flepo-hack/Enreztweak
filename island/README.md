@@ -3,6 +3,11 @@
 A small Android overlay app used by the EnreZ Tweaks module. It is built from
 this source tree and bundled as `module/assets/apk/EnreZIsland.apk`.
 
+The UI is Apple-like: a 124x36 dp black pill with a camera dot, a spring
+expansion to a 372x78 dp card, album art, notification/music progress bars,
+charging progress and a profile-coloured camera ring. It is independent Android
+code, not Apple's implementation.
+
 - Package: `com.enrez.island`
 - minSdk 26, targetSdk 34
 - Permissions: overlay, foreground service (special use), notifications,
@@ -29,5 +34,5 @@ action. `et island stop` stops the service; `et island uninstall` removes the
 app and its listener entry.
 
 The service is intentionally small: a single overlay view, a notification
-listener, a media-session query, a battery receiver, and a 1 s status refresh.
-It has no daemon, no analytics and no network code.
+listener, a media-session query, a battery receiver, and a 2 s music / 5 s
+status refresh. It has no daemon, no analytics and no network code.

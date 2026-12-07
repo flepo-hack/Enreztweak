@@ -51,8 +51,8 @@ echo "== link resources =="
     --auto-add-overlay \
     --min-sdk-version 26 \
     --target-sdk-version 34 \
-    --version-code 1 \
-    --version-name 1.0
+    --version-code 2 \
+    --version-name 1.1
 
 echo "== compile java =="
 find "$ISLAND/src" "$BUILD/gen" -name '*.java' | sort >"$BUILD/sources.txt"
@@ -68,7 +68,18 @@ find "$BUILD/classes" -name '*.class' | sort >"$BUILD/classes.txt"
 
 echo "== package =="
 cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
-(cd "$BUILD/dex" && zip -q -uj ../unsigned.apk classes.dex)
+if command -v zip >/dev/null 2>&1; then
+    (cd "$BUILD/dex" && zip -q -uj ../unsigned.apk classes.dex)
+else
+    python3 - "$BUILD/unsigned.apk" "$BUILD/dex/classes.dex" <<'PY'
+import sys
+import zipfile
+
+apk, dex = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(apk, "a", zipfile.ZIP_DEFLATED) as z:
+    z.write(dex, "classes.dex")
+PY
+fi
 "$BT/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 
 if [ ! -f "$ISLAND/debug.keystore" ]; then

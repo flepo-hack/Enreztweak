@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0
+
+- **Iris is now DeepSeek-first.** The default provider is `deepseek-local`
+  through Ollama (`deepseek-r1:1.5b`) with no key and no token quota. Add
+  `deepseek` for the official DeepSeek API with your key. Setup menu, status,
+  WebUI and tests updated.
+- **EnreZ Island is much closer to Apple's Dynamic Island.** New 124x36 dp black
+  pill with a camera dot, spring/overshoot expansion, 372x78 dp expanded card,
+  pure-black rounded surface, album art, notification and music progress bars,
+  charging progress, profile-coloured camera ring, and cutout-safe placement.
+  Still independent Android code, not Apple's implementation.
+- **Display modes are now fully customisable.**
+  - `et display auto on|off`: adaptive night mode, 120 Hz peak / 60 Hz minimum,
+    auto brightness, 1x animations.
+  - `et display custom`: interactive wizard for peak/min Hz, night mode,
+    temperature, animations, brightness and colour.
+  - `et display set peak|min|night|temp|anim|brightness|color <value>` for
+    scripting.
+  - `et display color vivid|natural|srgb|auto` and
+    `et display temp 2200-6500|auto`.
+  - Every value is saved; `et display restore` reverts all of it.
+- WebUI screen card gains Auto on/off, colour, night, temperature and brightness
+  controls. Playwright test expanded to 17 checks.
+- Build scripts now work without the `zip`/`unzip` host tools by falling back
+  to Python's `zipfile`; `tools/verify.sh` falls back to `sh -n` when
+  `shellcheck` is unavailable.
+- Version 1.2.0, versionCode 12000.
+
 ## 1.1.0
 
 - Built-in **EnreZ Island** APK (`com.enrez.island`), bundled and signed.

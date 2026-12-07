@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.0.0',
+  version: '1.2.0',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -54,7 +54,7 @@ const packages = [
 function stub({ status, packages }) {
   const responses = {
     status,
-    report: { ok: true, report: 'EnreZ Tweaks 1.0.0 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.2.0 — compatibility report\nDevice: SM8550\nVerdict: READY' },
     log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=70%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
@@ -148,6 +148,16 @@ check('screen state', (await page.textContent('#display-state')) === 'oled');
 await page.locator('[data-action="oled-on"]').click();
 await page.waitForTimeout(300);
 check('screen toast', (await page.textContent('#toast')).includes('OLED-like'));
+check('auto button', (await page.locator('[data-action="auto-on"]').count()) === 1);
+await page.selectOption('#color-mode', 'vivid');
+await page.waitForTimeout(300);
+check('colour select', (await page.textContent('#toast')).length > 0);
+await page.selectOption('#night-mode', 'on');
+await page.waitForTimeout(300);
+await page.fill('#brightness-pct', '50');
+await page.locator('[data-action="brightness-apply"]').click();
+await page.waitForTimeout(300);
+check('brightness action', (await page.textContent('#toast')).length > 0);
 
 await page.locator('.tab[data-tab="debloat"]').click();
 await page.waitForFunction(() => document.querySelectorAll('#deb-list .deb-row').length > 0, null, { timeout: 5000 });

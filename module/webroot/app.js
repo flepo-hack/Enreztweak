@@ -294,6 +294,13 @@
       case 'island-stop': return run('island-stop');
       case 'oled-on': return run('display', 'oled', 'on');
       case 'oled-off': return run('display', 'oled', 'off');
+      case 'auto-on': return run('display', 'auto', 'on');
+      case 'auto-off': return run('display', 'auto', 'off');
+      case 'brightness-apply': {
+        const v = ($('#brightness-pct').value || '').trim();
+        if (!v) { toast('Type 0-100 first', 'bad'); return; }
+        return run('display', 'set', 'brightness', v);
+      }
       case 'display-status': {
         const r = await bridge('display', 'status');
         $('#display-detail').textContent = (r && (r.message || r.report)) || '—';
@@ -359,6 +366,9 @@
     }
     if (t.id === 'gpu-mode') return run('gpu-mode', t.value);
     if (t.id === 'refresh-mode') return run('display', 'refresh', t.value);
+    if (t.id === 'color-mode') return run('display', 'color', t.value);
+    if (t.id === 'night-mode') return run('display', 'night', t.value);
+    if (t.id === 'temp-mode') return run('display', 'temp', t.value);
   });
 
   document.addEventListener('input', (e) => {

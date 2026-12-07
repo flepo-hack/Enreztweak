@@ -2,8 +2,8 @@
 
 A single Magisk / KernelSU / APatch module for rooted Android phones:
 smart CPU and GPU profiles, kernel VM tuning, reversible debloat, an
-iPhone-style open font and emoji pack, a built-in Dynamic Island, OLED-like
-screen tuning, and a tiny on-demand AI assistant called Iris.
+iPhone-style open font, emoji pack and Apple-emoji converter, an Apple-like built-in Dynamic Island,
+custom/auto screen tuning, and a DeepSeek-first on-demand assistant called Iris.
 
 No companion app is required. Everything works from the Magisk **Action**
 button. A WebUI is included for KernelSU, WebUI X and MMRL.
@@ -25,9 +25,9 @@ button. A WebUI is included for KernelSU, WebUI X and MMRL.
 | Battery | Adaptive battery, scan-off, app standby, device idle, CPU idle governor. |
 | Font | Open SF-like **Inter** (SIL OFL) overlaid on the active sans-serif family. Optional user-supplied SF Pro via `et font apple`. |
 | Emoji | Open **Twemoji** (CC-BY 4.0). Optional Apple Color Emoji converted from a user-supplied TTC. Apple assets are never bundled. |
-| Dynamic Island | Built-in **EnreZ Island** APK, bundled and signed. Notifications, music, charging, profile and temperature. SmartIsland is an optional fallback. |
-| Screen | OLED-like dark mode, warm night light, reduced white point, 0.5x animations, 120 Hz peak. Reversible. |
-| Iris AI | On-demand CLI assistant with web search. Grok/xAI, local Grok-compatible endpoint, OpenAI, OpenRouter, Groq, Gemini, Ollama. No daemon, no wake lock, no bundled key. |
+| Dynamic Island | Built-in **EnreZ Island** APK, bundled and signed. Apple-like black pill, camera dot, spring expansion, notification/music progress, charging, profile and temperature. SmartIsland is optional. |
+| Screen | OLED-like, **auto** and **custom** modes. Night light, colour, temperature, peak/min Hz, animations, brightness. All reversible. |
+| Iris AI | On-demand CLI assistant with web search. **DeepSeek local by default** (Ollama, no key, unlimited), DeepSeek API, Ollama, OpenRouter, OpenAI, Groq, Grok/xAI, Gemini. No daemon, no wake lock, no bundled key. |
 | Safety | Boot guard, snapshots, thermal guard, panic restore, full uninstall restore. |
 
 ## Install
@@ -38,7 +38,7 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download `EnreZ-Tweaks-1.1.0.zip` from Releases.
+1. Download `EnreZ-Tweaks-1.2.0.zip` from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
@@ -71,7 +71,7 @@ writes a frequency outside `[cpuinfo_min_freq, cpuinfo_max_freq]`.
  1) Performance   2) Smart   3) Balanced   4) Battery   5) Gaming   6) Custom
  7) Free RAM      8) Debloat 9) Font/emoji 10) Dynamic Island 11) Iris AI
 12) Report       13) Restore stock        14) Self-test       15) WebUI
-16) Screen / OLED-like
+16) Screen / OLED-like / Auto / Custom
 ```
 
 ## WebUI
@@ -146,9 +146,11 @@ et emoji off
 - background run app-op,
 - battery optimisation exemption.
 
-The island is our own GPL-3.0 Android overlay. It shows notifications, music,
-charging state, the live CPU profile/state and temperature. Long-press the pill
-to hide it for five minutes. It needs no network permission and no account.
+The island is our own GPL-3.0 Android overlay. It is Apple-like, not Apple's
+code: a black 124x36 dp pill with a camera dot, a spring/overshoot expansion to
+a 372x78 dp card, album art, notification and music progress bars, charging
+progress and a profile-coloured camera ring. Long-press the pill to hide it for
+five minutes. It needs no network permission and no account.
 
 ```sh
 et island install          # bundled EnreZ Island
@@ -173,22 +175,33 @@ su -c /data/adb/enreztweak/iris ask "what is the weather in Helsinki?"
 su -c /data/adb/enreztweak/iris chat
 ```
 
-Providers: Grok/xAI, a local Grok-compatible OpenAI endpoint, OpenAI,
-OpenRouter, Groq, Gemini, Ollama, and any OpenAI-compatible endpoint.
+Default: **DeepSeek locally** through Ollama.
 
-Grok weights are not public. "Local Grok" means Iris talks to a local
-OpenAI-compatible server (Ollama or llama.cpp) and uses a model you name
-`grok`, or any other local model. It needs no key and has no token quota; the
-limit is your phone's RAM and speed. Cloud Grok uses your xAI key.
+```sh
+ollama pull deepseek-r1:1.5b
+ollama serve
+su -c /data/adb/enreztweak/iris setup   # choose 1
+su -c /data/adb/enreztweak/iris ask "hello"
+```
+
+Providers: DeepSeek local (default), DeepSeek API, Ollama, OpenRouter, OpenAI,
+Groq, Grok/xAI, Gemini, local Grok-compatible, and any OpenAI-compatible
+endpoint.
+
+DeepSeek local runs on your phone or LAN. It needs no key and has no token
+quota; the real limit is RAM and speed. `deepseek-r1:1.5b` is the phone-friendly
+default; use a larger tag if your device can carry it. Cloud DeepSeek uses your
+official API key. Grok weights are not public, so "local Grok" remains a
+separate optional provider.
 
 **About "unlimited":** no hosted LLM is unlimited without a quota. Iris gives
 you three honest options:
 
 1. Your own key on a free-tier provider.
 2. A paid provider, if you choose one.
-3. **Ollama / local Grok-compatible endpoint on the phone or LAN** — genuinely
-   unlimited, because the model runs on hardware you own. It needs enough RAM
-   for the model you pick.
+3. **DeepSeek / Ollama on the phone or LAN** — genuinely unlimited, because
+   the model runs on hardware you own. It needs enough RAM for the model you
+   pick.
 
 Web search uses DuckDuckGo HTML by default. The model can request a search with
 a single `SEARCH:` line; the script runs the search and sends the results back.
@@ -245,11 +258,11 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.1.0.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.2.0.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
-python3 tests/run_tests.py # 130+ offline assertions against a fake root
-node tests/webui.mjs       # headless Chromium WebUI test + screenshots
+python3 tests/run_tests.py # 180+ offline assertions against a fake root
+node tests/webui.mjs       # Playwright/Chromium WebUI test + screenshots
 shellcheck -S warning -s sh module/bin/* module/*.sh
 ```
 
@@ -258,14 +271,14 @@ shellcheck -S warning -s sh module/bin/* module/*.sh
 covers CPU/GPU clamping, profiles, daemon state changes, debloat safety, RAM,
 battery, font overlays, JSON output, Iris Unicode handling, thermal guard, boot
 guard, uninstall restore, the built-in island install/uninstall flow, display
-save/restore and the Nord CE 3 Lite profile.
+OLED/auto/custom save/restore and the Nord CE 3 Lite profile.
 
 ## Suomeksi
 
 EnreZ Tweaks on yksi Magisk-moduuli, joka hoitaa CPU-, GPU- ja RAM-säädöt,
 turvallisen debloatin, iPhone-tyylisen avoimen fontin ja emojit, sisäänrakennetun
-Dynamic Islandin, OLED-tyylisen näytön säädöt sekä Iris-tekoälyavustajan. Kaikki
-toimii Magiskin Action-napista.
+Apple-tyylisen Dynamic Islandin, OLED/auto/custom-näytön säädöt sekä
+DeepSeek-pohjaisen Iris-tekoälyavustajan. Kaikki toimii Magiskin Action-napista.
 
 - Asenna ZIP Magiskissa, käynnistä uudelleen, avaa Action.
 - Smart-profiili: idle säästää, normaalit sovellukset 70 %, peli 100 %.
@@ -273,11 +286,14 @@ toimii Magiskin Action-napista.
 - Apple-fontteja tai Apple-emojeja ei jaeta tekijänoikeussyistä. Inter ja
   Twemoji ovat avoimia. Omalla Apple-fontilla: `et font apple`, ja Apple Color
   Emojin voi muuntaa PC:llä `tools/convert-apple-emoji.sh`:lla.
-- Dynamic Island on oma `com.enrez.island`-sovellus, ei Apple'n koodia.
-- "Rajaton" Iris onnistuu oikeasti vain paikallisella mallilla (Ollama /
-  llama.cpp). Grok-pilvellä on aina kiintiö. Paikallinen Grok-yhteensopiva
-  endpoint ei tarvitse avainta.
+- Dynamic Island on oma `com.enrez.island`-sovellus: Apple-tyylinen, ei Apple'n
+  koodia. Musta pilli, kamerapiste, jousimainen avautuminen ja edistymispalkit.
+- Iris on oletuksena DeepSeek paikallisesti Ollamella: `ollama pull
+  deepseek-r1:1.5b`, ei avainta, ei token-kiintiötä. DeepSeek API ja muut
+  pilvet tarvitsevat oman avaimen.
 - OLED-tyylinen tila ei tee LCD-paneelista oikeaa OLEDia; se on tumma/yö-tila.
+  Auto- ja custom-tilat säätävät virkistystaajuutta, väriä, lämpötilaa ja
+  kirkkautta; kaikki palautuu `et display restore` -komennolla.
 - Palautus: `et restore`, `et panic`, tai Magisk Safe Mode (Volume Down).
 
 ## License and credits

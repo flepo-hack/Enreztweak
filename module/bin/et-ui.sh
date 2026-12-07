@@ -57,7 +57,7 @@ et_ui_main() {
         printf ' 13) Restore stock values and stop\n'
         printf ' 14) Self-test\n'
         printf ' 15) Open WebUI in browser\n'
-        printf ' 16) Screen / OLED-like\n'
+        printf ' 16) Screen / display modes\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -189,33 +189,57 @@ et_ui_display() {
         et_ui_clear
         et_ui_header
         printf 'Screen / OLED-like\n\n'
-        printf '  1) Enable OLED-like mode\n'
-        printf '  2) Disable OLED-like mode\n'
-        printf '  3) Night light on\n'
-        printf '  4) Night light off\n'
-        printf '  5) Refresh 60 Hz\n'
-        printf '  6) Refresh 90 Hz\n'
-        printf '  7) Refresh 120 Hz\n'
-        printf '  8) Refresh auto\n'
-        printf '  9) Animations off\n'
-        printf ' 10) Animations fast (0.5x)\n'
-        printf ' 11) Animations on\n'
-        printf ' 12) Status\n'
+        printf '  1) OLED-like mode on\n'
+        printf '  2) OLED-like mode off\n'
+        printf '  3) Auto display on\n'
+        printf '  4) Auto display off\n'
+        printf '  5) Custom display wizard\n'
+        printf '  6) Night light on\n'
+        printf '  7) Night light off\n'
+        printf '  8) Night light auto\n'
+        printf '  9) Refresh 60 Hz\n'
+        printf ' 10) Refresh 90 Hz\n'
+        printf ' 11) Refresh 120 Hz\n'
+        printf ' 12) Refresh auto\n'
+        printf ' 13) Colour vivid\n'
+        printf ' 14) Colour natural\n'
+        printf ' 15) Colour sRGB\n'
+        printf ' 16) Colour auto\n'
+        printf ' 17) Warm colour 3400 K\n'
+        printf ' 18) Cool colour 5000 K\n'
+        printf ' 19) Colour temperature auto\n'
+        printf ' 20) Animations off\n'
+        printf ' 21) Animations fast (0.5x)\n'
+        printf ' 22) Animations on\n'
+        printf ' 23) Brightness\n'
+        printf ' 24) Status\n'
         printf '  0) Back\n\nchoice> '
         read -r _c || return
         case "$_c" in
             1) sh "${_BIN}/et-display.sh" oled on; et_ui_pause ;;
             2) sh "${_BIN}/et-display.sh" oled off; et_ui_pause ;;
-            3) sh "${_BIN}/et-display.sh" night on; et_ui_pause ;;
-            4) sh "${_BIN}/et-display.sh" night off; et_ui_pause ;;
-            5) sh "${_BIN}/et-display.sh" refresh 60; et_ui_pause ;;
-            6) sh "${_BIN}/et-display.sh" refresh 90; et_ui_pause ;;
-            7) sh "${_BIN}/et-display.sh" refresh 120; et_ui_pause ;;
-            8) sh "${_BIN}/et-display.sh" refresh auto; et_ui_pause ;;
-            9) sh "${_BIN}/et-display.sh" animations off; et_ui_pause ;;
-            10) sh "${_BIN}/et-display.sh" animations fast; et_ui_pause ;;
-            11) sh "${_BIN}/et-display.sh" animations on; et_ui_pause ;;
-            12) sh "${_BIN}/et-display.sh" status; et_ui_pause ;;
+            3) sh "${_BIN}/et-display.sh" auto on; et_ui_pause ;;
+            4) sh "${_BIN}/et-display.sh" auto off; et_ui_pause ;;
+            5) sh "${_BIN}/et-display.sh" custom; et_ui_pause ;;
+            6) sh "${_BIN}/et-display.sh" night on; et_ui_pause ;;
+            7) sh "${_BIN}/et-display.sh" night off; et_ui_pause ;;
+            8) sh "${_BIN}/et-display.sh" night auto; et_ui_pause ;;
+            9) sh "${_BIN}/et-display.sh" refresh 60; et_ui_pause ;;
+            10) sh "${_BIN}/et-display.sh" refresh 90; et_ui_pause ;;
+            11) sh "${_BIN}/et-display.sh" refresh 120; et_ui_pause ;;
+            12) sh "${_BIN}/et-display.sh" refresh auto; et_ui_pause ;;
+            13) sh "${_BIN}/et-display.sh" color vivid; et_ui_pause ;;
+            14) sh "${_BIN}/et-display.sh" color natural; et_ui_pause ;;
+            15) sh "${_BIN}/et-display.sh" color srgb; et_ui_pause ;;
+            16) sh "${_BIN}/et-display.sh" color auto; et_ui_pause ;;
+            17) sh "${_BIN}/et-display.sh" temp 3400; et_ui_pause ;;
+            18) sh "${_BIN}/et-display.sh" temp 5000; et_ui_pause ;;
+            19) sh "${_BIN}/et-display.sh" temp auto; et_ui_pause ;;
+            20) sh "${_BIN}/et-display.sh" animations off; et_ui_pause ;;
+            21) sh "${_BIN}/et-display.sh" animations fast; et_ui_pause ;;
+            22) sh "${_BIN}/et-display.sh" animations on; et_ui_pause ;;
+            23) printf 'brightness 0-100 (blank = auto)> '; read -r _b; sh "${_BIN}/et-display.sh" set brightness "${_b:-auto}"; et_ui_pause ;;
+            24) sh "${_BIN}/et-display.sh" status; et_ui_pause ;;
             0) return ;;
         esac
     done
@@ -225,7 +249,7 @@ et_ui_iris() {
     while :; do
         et_ui_clear
         et_ui_header
-        printf 'Iris AI (on-demand, no background process)\n\n'
+        printf 'Iris AI (DeepSeek local default, on-demand, no background process)\n\n'
         printf '  1) Setup / change provider\n'
         printf '  2) Chat\n'
         printf '  3) Status\n'

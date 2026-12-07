@@ -418,7 +418,7 @@ def test_display() -> None:
     check("display animations", "animator_duration_scale=0.5" in (MOCK / "settings.global").read_text())
     check("display refresh", "peak_refresh_rate=120" in (MOCK / "settings.system").read_text())
     p = run_et("display", "status")
-    contains("display status oled", p.stdout, "oled=oled")
+    contains("display status oled", p.stdout, "oled=on")
     contains("display status refresh", p.stdout, "peak_refresh=120")
     p = run_et("display", "brightness", "50")
     eq("display brightness rc", p.returncode, 0)
@@ -428,6 +428,47 @@ def test_display() -> None:
     eq("display state off", read("data/adb/enreztweak/state/display.mode") if exists("data/adb/enreztweak/state/display.mode") else "off", "off")
     check("display animations restored", "animator_duration_scale" not in (MOCK / "settings.global").read_text())
     check("display refresh restored", "peak_refresh_rate" not in (MOCK / "settings.system").read_text())
+
+    p = run_et("display", "auto", "on")
+    eq("display auto on rc", p.returncode, 0)
+    contains("display auto output", p.stdout, "Auto display on")
+    eq("display auto state", read("data/adb/enreztweak/state/display.mode"), "auto")
+    check("display auto brightness", "screen_brightness_mode=1" in (MOCK / "settings.system").read_text())
+    check("display auto refresh", "peak_refresh_rate=120" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "status")
+    contains("display status auto", p.stdout, "auto=on")
+    p = run_et("display", "auto", "off")
+    eq("display auto off rc", p.returncode, 0)
+    eq("display auto off state", read("data/adb/enreztweak/state/display.mode") if exists("data/adb/enreztweak/state/display.mode") else "off", "off")
+    check("display auto brightness restored", "screen_brightness_mode" not in (MOCK / "settings.system").read_text())
+
+    p = subprocess.run(
+        ["sh", str(MOD / "bin/et-display.sh"), "custom"],
+        env=env(), input="\n\n\n\n\n\n", capture_output=True, text=True, timeout=60,
+    )
+    eq("display custom rc", p.returncode, 0)
+    contains("display custom output", p.stdout, "Custom display mode applied")
+    eq("display custom state", read("data/adb/enreztweak/state/display.mode"), "custom")
+    run_et("display", "restore")
+
+    p = run_et("display", "set", "peak", "90")
+    eq("display set peak rc", p.returncode, 0)
+    check("display set peak value", "peak_refresh_rate=90" in (MOCK / "settings.system").read_text())
+    eq("display set peak state", read("data/adb/enreztweak/state/display.mode"), "custom")
+    p = run_et("api", "display", "set", "brightness", "50")
+    contains("display api set brightness", p.stdout, '"ok":true')
+    check("display api brightness value", "screen_brightness=127" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "color", "vivid")
+    eq("display color rc", p.returncode, 0)
+    check("display color vivid", "display_color_mode=1" in (MOCK / "settings.secure").read_text())
+    p = run_et("display", "temp", "3400")
+    eq("display temp rc", p.returncode, 0)
+    check("display temp value", "night_display_color_temperature=3400" in (MOCK / "settings.secure").read_text())
+    check("display temp night", "ui_night_mode=2" in (MOCK / "settings.secure").read_text())
+    p = run_et("display", "restore")
+    eq("display custom restore rc", p.returncode, 0)
+    check("display custom color restored", "display_color_mode" not in (MOCK / "settings.secure").read_text())
+    check("display custom peak restored", "peak_refresh_rate" not in (MOCK / "settings.system").read_text())
 
     # OnePlus Nord CE 3 Lite profile
     w("proc/device-tree/model", "SM6375")
@@ -463,8 +504,14 @@ def test_json() -> None:
         eq("status profile", data.get("profile"), "smart")
         check("status has clusters", isinstance(data.get("clusters"), list) and len(data["clusters"]) == 2)
         check("status has daemon flag", "daemon_running" in data)
+        eq("status display off", data.get("display"), "off")
     except Exception as e:
         check("status json parses", False, str(e))
+
+    run_et("display", "auto", "on")
+    p = run_et("status", "json")
+    data = json.loads(p.stdout)
+    eq("status display auto", data.get("display"), "auto")
 
     p = run_et("api", "profile", "smart")
     try:
@@ -501,6 +548,9 @@ def test_json() -> None:
 def test_iris() -> None:
     print("\nIris")
     make_root(); make_mock()
+    p = run(MOD / "bin/iris", "status")
+    contains("iris default deepseek", p.stdout, "provider=deepseek-local")
+    contains("iris default deepseek model", p.stdout, "model=deepseek-r1:1.5b")
     (ROOTFS / "data/adb/enreztweak").mkdir(parents=True, exist_ok=True)
     (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
         'IRIS_PROVIDER="custom"\n'
@@ -539,6 +589,39 @@ def test_iris() -> None:
     p = run(MOD / "bin/iris", "status")
     contains("iris local provider", p.stdout, "provider=local")
     contains("iris local no key", p.stdout, "api_key=not set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="deepseek-local"\n'
+        'IRIS_MODEL="deepseek-r1:1.5b"\n'
+        'IRIS_API_KEY=""\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "deepseek hello")
+    contains("iris deepseek local answer", p.stdout, "Hei ä")
+    check("iris deepseek local rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris deepseek local provider", p.stdout, "provider=deepseek-local")
+    contains("iris deepseek local model", p.stdout, "model=deepseek-r1:1.5b")
+    contains("iris deepseek local no key", p.stdout, "api_key=not set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="deepseek"\n'
+        'IRIS_MODEL="deepseek-chat"\n'
+        'IRIS_API_KEY="test"\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "deepseek cloud hello")
+    contains("iris deepseek cloud answer", p.stdout, "Hei ä")
+    check("iris deepseek cloud rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris deepseek cloud provider", p.stdout, "provider=deepseek")
+    contains("iris deepseek cloud key", p.stdout, "api_key=set")
 
 
 def test_thermal() -> None:
