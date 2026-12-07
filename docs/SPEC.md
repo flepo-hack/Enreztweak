@@ -77,7 +77,7 @@ These are deliberately not claimed, because claiming them would be false:
 |---|---|---|---|
 | `performance` | 100 % | 100 % | 100 % |
 | `smart` (default) | 40 % + powersave | 70 % | 100 % |
-| `balanced` | 35 % + powersave | 70 % | 90 % |
+| `balanced` | 35 % + powersave | 70 % | 100 % |
 | `battery` | 30 % + powersave | 50 % | 50 % |
 | `gaming` | 50 % | 80 % | 100 % |
 | `custom` | user caps | user caps | user caps |

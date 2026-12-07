@@ -41,7 +41,7 @@ Requirements:
 1. Download [EnreZ-Tweaks-1.3.0.zip](EnreZ-Tweaks-1.3.0.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `e943d71cb50b40389e8d14fc40841bc843617c8fa8fe1c4f39943c6bcdcaac1a`
+SHA-256: `7599aa73e33e6d19973b692ef33f7886ed1102e196842ee852e0b7797ed2a35d`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
@@ -54,7 +54,7 @@ Action menu. The module does not replace system files at install time.
 |---|---|---|---|
 | Performance | 100 % | 100 % | 100 % |
 | **Smart** (default) | 40 % + powersave | 70 % | 100 % |
-| Balanced | 35 % + powersave | 70 % | 90 % |
+| Balanced | 35 % + powersave | 70 % | 100 % |
 | Battery | 30 % + powersave | 50 % | 50 % |
 | Gaming | 50 % | 80 % | 100 % |
 | Custom | your caps | your caps | your caps |

@@ -66,7 +66,12 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             if name == ".DS_Store":
                 continue
             full = os.path.join(dirpath, name)
-            z.write(full, os.path.relpath(full, root))
+            arc = os.path.relpath(full, root)
+            info = zipfile.ZipInfo.from_file(full, arc)
+            # Fixed timestamps make the ZIP byte-identical across checkouts.
+            info.date_time = (2020, 1, 1, 0, 0, 0)
+            with open(full, "rb") as fh:
+                z.writestr(info, fh.read(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 PY
 [ -f "$ZIP" ] || fail "zip creation failed"
 
