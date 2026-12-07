@@ -7,7 +7,7 @@ SKIPUNZIP=0
 command -v ui_print >/dev/null 2>&1 || ui_print() { echo "$1"; }
 
 ui_print " "
-ui_print "  EnreZ Tweaks 1.0.0"
+ui_print "  EnreZ Tweaks 1.1.0"
 ui_print "  ------------------"
 ui_print "  Device: $(getprop ro.product.model 2>/dev/null)"
 ui_print "  ROM   : $(getprop ro.build.display.id 2>/dev/null)"
@@ -47,6 +47,7 @@ for _m in /data/adb/modules/*; do
     esac
 done
 
+ui_print "- Built-in EnreZ Island and OLED-like screen controls are included."
 ui_print "- Module installed. Open Magisk -> Modules -> EnreZ Tweaks -> Action."
 ui_print "- Nothing is tuned until the first Action or reboot."
 ui_print " "

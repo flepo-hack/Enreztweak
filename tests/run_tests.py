@@ -388,6 +388,61 @@ def test_font() -> None:
     check("emoji removed", not emo.exists())
 
 
+def test_island() -> None:
+    print("\nIsland")
+    make_root(); make_mock()
+    p = run_et("island", "install", "enrez")
+    eq("island install rc", p.returncode, 0)
+    contains("island install output", p.stdout, "Built-in island installed")
+    p = run_et("island", "status")
+    contains("island status own", p.stdout, "own=yes")
+    contains("island status package", p.stdout, "com.enrez.island")
+    p = run_et("api", "status")
+    contains("island status json", p.stdout, '"island":"yes"')
+    p = run_et("island", "stop")
+    eq("island stop rc", p.returncode, 0)
+    p = run_et("island", "uninstall")
+    eq("island uninstall rc", p.returncode, 0)
+    p = run_et("island", "status")
+    contains("island status gone", p.stdout, "own=no")
+
+
+def test_display() -> None:
+    print("\nDisplay / OLED-like")
+    make_root(); make_mock()
+    p = run_et("display", "oled", "on")
+    eq("display oled on rc", p.returncode, 0)
+    contains("display oled on output", p.stdout, "OLED-like mode on")
+    eq("display state", read("data/adb/enreztweak/state/display.mode"), "oled")
+    check("display night mode", "ui_night_mode=2" in (MOCK / "settings.secure").read_text())
+    check("display animations", "animator_duration_scale=0.5" in (MOCK / "settings.global").read_text())
+    check("display refresh", "peak_refresh_rate=120" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "status")
+    contains("display status oled", p.stdout, "oled=oled")
+    contains("display status refresh", p.stdout, "peak_refresh=120")
+    p = run_et("display", "brightness", "50")
+    eq("display brightness rc", p.returncode, 0)
+    check("display brightness value", "screen_brightness=127" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "oled", "off")
+    eq("display oled off rc", p.returncode, 0)
+    eq("display state off", read("data/adb/enreztweak/state/display.mode") if exists("data/adb/enreztweak/state/display.mode") else "off", "off")
+    check("display animations restored", "animator_duration_scale" not in (MOCK / "settings.global").read_text())
+    check("display refresh restored", "peak_refresh_rate" not in (MOCK / "settings.system").read_text())
+
+    # OnePlus Nord CE 3 Lite profile
+    w("proc/device-tree/model", "SM6375")
+    p = run_et("api", "status")
+    contains("nord profile", p.stdout, '"device_profile":"oneplus-nord-ce3-lite"')
+    contains("nord panel", p.stdout, '"panel":"IPS LCD 120Hz"')
+    contains("nord refresh", p.stdout, '"refresh_max":120')
+    p = run_et("device")
+    contains("device name", p.stdout, "OnePlus Nord CE 3 Lite 5G")
+    contains("device panel", p.stdout, "IPS LCD")
+    p = run_et("api", "device-check")
+    contains("device check pass", p.stdout, "PASS profile=oneplus-nord-ce3-lite")
+    contains("device check summary", p.stdout, "summary:")
+
+
 def test_json() -> None:
     print("\nJSON / API")
     make_root(); make_mock()
@@ -468,6 +523,22 @@ def test_iris() -> None:
     p = run(MOD / "bin/iris", "status")
     contains("iris status provider", p.stdout, "provider=custom")
     contains("iris status key", p.stdout, "api_key=set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="local"\n'
+        'IRIS_MODEL="grok"\n'
+        'IRIS_API_KEY=""\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "local hello")
+    contains("iris local grok answer", p.stdout, "Hei ä")
+    check("iris local rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris local provider", p.stdout, "provider=local")
+    contains("iris local no key", p.stdout, "api_key=not set")
 
 
 def test_thermal() -> None:
@@ -555,7 +626,7 @@ def main() -> int:
     setup_module()
     tests = [
         test_cpu_profiles, test_gpu, test_daemon, test_debloat, test_ram,
-        test_battery, test_font, test_json, test_cgi, test_iris, test_thermal,
+        test_battery, test_font, test_island, test_display, test_json, test_cgi, test_iris, test_thermal,
         test_boot_guard, test_uninstall, test_selftest_and_report,
     ]
     for t in tests:

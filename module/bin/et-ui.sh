@@ -57,6 +57,7 @@ et_ui_main() {
         printf ' 13) Restore stock values and stop\n'
         printf ' 14) Self-test\n'
         printf ' 15) Open WebUI in browser\n'
+        printf ' 16) Screen / OLED-like\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -80,6 +81,7 @@ et_ui_main() {
                 et_ui_pause ;;
             14) sh "${_BIN}/et" selftest; et_ui_pause ;;
             15) sh "${_BIN}/et-webui.sh"; et_ui_pause ;;
+            16) et_ui_display ;;
             0|q|Q) break ;;
             *) ;;
         esac
@@ -157,18 +159,63 @@ et_ui_island() {
     while :; do
         et_ui_clear
         et_ui_header
-        printf 'Dynamic Island (SmartIsland, GPL-3.0)\n\n'
-        printf '  1) Install / repair\n'
-        printf '  2) Open\n'
-        printf '  3) Status\n'
-        printf '  4) Uninstall\n'
+        printf 'Dynamic Island (built-in EnreZ Island)\n\n'
+        printf '  1) Install / repair (bundled, no download)\n'
+        printf '  2) Start\n'
+        printf '  3) Stop\n'
+        printf '  4) Open app\n'
+        printf '  5) Status\n'
+        printf '  6) Uninstall built-in island\n'
+        printf '  7) Install SmartIsland (optional download)\n'
+        printf '  8) Uninstall SmartIsland\n'
         printf '  0) Back\n\nchoice> '
         read -r _c || return
         case "$_c" in
-            1) sh "${_BIN}/et-island.sh" install smartisland; et_ui_pause ;;
-            2) sh "${_BIN}/et-island.sh" open; et_ui_pause ;;
-            3) sh "${_BIN}/et-island.sh" status; et_ui_pause ;;
-            4) sh "${_BIN}/et-island.sh" uninstall; et_ui_pause ;;
+            1) sh "${_BIN}/et-island.sh" install enrez; et_ui_pause ;;
+            2) sh "${_BIN}/et-island.sh" start; et_ui_pause ;;
+            3) sh "${_BIN}/et-island.sh" stop; et_ui_pause ;;
+            4) sh "${_BIN}/et-island.sh" open enrez; et_ui_pause ;;
+            5) sh "${_BIN}/et-island.sh" status; et_ui_pause ;;
+            6) sh "${_BIN}/et-island.sh" uninstall enrez; et_ui_pause ;;
+            7) sh "${_BIN}/et-island.sh" install smartisland; et_ui_pause ;;
+            8) sh "${_BIN}/et-island.sh" uninstall smartisland; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_display() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Screen / OLED-like\n\n'
+        printf '  1) Enable OLED-like mode\n'
+        printf '  2) Disable OLED-like mode\n'
+        printf '  3) Night light on\n'
+        printf '  4) Night light off\n'
+        printf '  5) Refresh 60 Hz\n'
+        printf '  6) Refresh 90 Hz\n'
+        printf '  7) Refresh 120 Hz\n'
+        printf '  8) Refresh auto\n'
+        printf '  9) Animations off\n'
+        printf ' 10) Animations fast (0.5x)\n'
+        printf ' 11) Animations on\n'
+        printf ' 12) Status\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-display.sh" oled on; et_ui_pause ;;
+            2) sh "${_BIN}/et-display.sh" oled off; et_ui_pause ;;
+            3) sh "${_BIN}/et-display.sh" night on; et_ui_pause ;;
+            4) sh "${_BIN}/et-display.sh" night off; et_ui_pause ;;
+            5) sh "${_BIN}/et-display.sh" refresh 60; et_ui_pause ;;
+            6) sh "${_BIN}/et-display.sh" refresh 90; et_ui_pause ;;
+            7) sh "${_BIN}/et-display.sh" refresh 120; et_ui_pause ;;
+            8) sh "${_BIN}/et-display.sh" refresh auto; et_ui_pause ;;
+            9) sh "${_BIN}/et-display.sh" animations off; et_ui_pause ;;
+            10) sh "${_BIN}/et-display.sh" animations fast; et_ui_pause ;;
+            11) sh "${_BIN}/et-display.sh" animations on; et_ui_pause ;;
+            12) sh "${_BIN}/et-display.sh" status; et_ui_pause ;;
             0) return ;;
         esac
     done

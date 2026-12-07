@@ -150,6 +150,7 @@ et_daemon_loop() {
             et_state_set "effective.profile" "$PROFILE"
             et_state_set "effective.state" "$_state"
             et_state_set "effective.cap" "$_cap"
+            et_write_public_status
         fi
 
         sleep "$ET_INTERVAL"

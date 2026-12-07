@@ -109,6 +109,8 @@ et_report_human() {
     printf '  SoC family  : %s\n' "$_fam"
     printf '  GPU family  : %s\n' "$_gpu"
     printf '  ROM         : %s (SDK %s)\n' "$_rom" "$_sdk"
+    printf '  Device ID   : %s\n' "$(et_device_profile)"
+    printf '  Panel       : %s\n' "$(et_device_panel)"
     printf '  Root        : %s\n' "$_root"
     printf '  CPU cores   : %s\n' "$_n"
     printf '  RAM         : %s total, %s available\n' "$(et_human_kb "$_ram")" "$(et_human_kb "$_free")"
@@ -181,10 +183,13 @@ et_report_json() {
     _prof=$(printf '%s' "${PROFILE:-smart}" | et_json_escape)
     _eff=$(et_state_get effective.state 'idle' | et_json_escape)
     _cap=$(et_state_get effective.cap '0')
+    _dprof=$(et_device_profile | et_json_escape)
+    _dpanel=$(et_device_panel | et_json_escape)
+    _dref=$(et_device_refresh_max)
 
-    printf '{"ok":true,"version":%s,"soc":%s,"soc_family":"%s","gpu":"%s","rom":%s,"root":"%s","sdk":%s,"temp":%s,"battery":%s,"ram_kb":%s,"free_kb":%s,"profile":"%s","effective":"%s","cap":%s,"slot":"%s","dynamic":"%s","selinux":"%s","clusters":[' \
+    printf '{"ok":true,"version":%s,"soc":%s,"soc_family":"%s","gpu":"%s","rom":%s,"device_profile":"%s","panel":"%s","refresh_max":%s,"root":"%s","sdk":%s,"temp":%s,"battery":%s,"ram_kb":%s,"free_kb":%s,"profile":"%s","effective":"%s","cap":%s,"slot":"%s","dynamic":"%s","selinux":"%s","clusters":[' \
         "$(et_json_str "$ET_VERSION")" "$(et_json_str "$_soc")" "$(et_soc_family)" "$_gpu" \
-        "$(et_json_str "$_rom")" "$_root" "$_sdk" "$_temp" "$_bat" "$_ram" "$_free" \
+        "$(et_json_str "$_rom")" "$_dprof" "$_dpanel" "$_dref" "$_root" "$_sdk" "$_temp" "$_bat" "$_ram" "$_free" \
         "$_prof" "$_eff" "$_cap" \
         "$(getprop ro.boot.slot_suffix 2>/dev/null | et_json_escape || printf 'A-only')" \
         "$(getprop ro.boot.dynamic_partitions 2>/dev/null | et_json_escape || printf '?')" \
@@ -211,6 +216,62 @@ et_report_json() {
     printf ']}\n'
 }
 
+et_device_info() {
+    et_device_config
+    printf 'id=%s\n' "${DEVICE_ID:-$(et_device_profile)}"
+    printf 'name=%s\n' "${DEVICE_NAME:-$(et_device_name)}"
+    printf 'models=%s\n' "${DEVICE_MODELS:-unknown}"
+    printf 'soc=%s\n' "${DEVICE_SOC:-$(et_soc_name)}"
+    printf 'gpu=%s\n' "${DEVICE_GPU:-$(et_gpu_family)}"
+    printf 'panel=%s\n' "${DEVICE_PANEL:-$(et_device_panel)}"
+    printf 'refresh_max=%s\n' "${DEVICE_REFRESH_MAX:-$(et_device_refresh_max)}"
+    printf 'ram_gb=%s\n' "${DEVICE_RAM_GB:-?}"
+    printf 'battery_mah=%s\n' "${DEVICE_BATTERY_MAH:-?}"
+    printf 'android=%s\n' "${DEVICE_ANDROID:-$(et_rom_name)}"
+    printf 'kernel_min=%s\n' "${DEVICE_KERNEL_MIN:-?}"
+    printf 'notes=%s\n' "${DEVICE_NOTES:-}"
+}
+
+et_device_check() {
+    et_device_config
+    _fail=0
+    _warn=0
+    printf 'EnreZ device check: %s\n' "${DEVICE_NAME:-$(et_device_name)}"
+    if [ "$(id -u 2>/dev/null)" = "0" ] || [ -n "$ET_ROOT" ]; then
+        printf 'PASS root\n'
+    else
+        printf 'FAIL root (run as root)\n'
+        _fail=$((_fail + 1))
+    fi
+    _prof=$(et_device_profile)
+    if [ "$_prof" != "generic" ]; then
+        printf 'PASS profile=%s\n' "$_prof"
+    else
+        printf 'WARN profile=generic (generic tuning will be used)\n'
+        _warn=$((_warn + 1))
+    fi
+    _n=0
+    for _p in $(et_cpu_dirs); do _n=$((_n + 1)); done
+    if [ "$_n" -gt 0 ]; then printf 'PASS cpufreq policies=%s\n' "$_n"; else printf 'FAIL cpufreq nodes\n'; _fail=$((_fail + 1)); fi
+    _g=0
+    for _p in $(et_gpu_paths); do _g=$((_g + 1)); done
+    if [ "$_g" -gt 0 ]; then printf 'PASS gpu nodes=%s\n' "$_g"; else printf 'WARN gpu nodes not found\n'; _warn=$((_warn + 1)); fi
+    if et_have settings; then printf 'PASS settings\n'; else printf 'FAIL settings command\n'; _fail=$((_fail + 1)); fi
+    if et_have pm; then printf 'PASS pm\n'; else printf 'FAIL pm command\n'; _fail=$((_fail + 1)); fi
+    _bat=$(et_battery_pct 2>/dev/null || printf '%s' '-1')
+    if [ "$_bat" -ge 0 ] 2>/dev/null; then printf 'PASS battery=%s%%\n' "$_bat"; else printf 'WARN battery node\n'; _warn=$((_warn + 1)); fi
+    _temp=$(et_temp_max 2>/dev/null || printf '0')
+    if [ "$_temp" -ge 0 ] 2>/dev/null; then printf 'PASS temp=%sC\n' "$_temp"; else printf 'WARN thermal node\n'; _warn=$((_warn + 1)); fi
+    if et_have appops; then
+        _ov=$(appops get com.enrez.island SYSTEM_ALERT_WINDOW 2>/dev/null | head -n 1)
+        case "$_ov" in *allow*) printf 'PASS island overlay\n' ;; *) printf 'WARN island overlay not granted\n'; _warn=$((_warn + 1)) ;; esac
+    fi
+    _nl=$(settings get secure enabled_notification_listeners 2>/dev/null)
+    case "$_nl" in *com.enrez.island*) printf 'PASS island listener\n' ;; *) printf 'WARN island listener not enabled\n'; _warn=$((_warn + 1)) ;; esac
+    printf 'summary: %s failure(s), %s warning(s)\n' "$_fail" "$_warn"
+    [ "$_fail" -eq 0 ] || return 1
+}
+
 case "${1:-report}" in
     report|human) et_report_human ;;
     json) et_report_json ;;
@@ -220,5 +281,7 @@ case "${1:-report}" in
     thermal) et_thermal_zones ;;
     conflicts) et_conflict_modules ;;
     clusters) et_cpu_summary ;;
+    device) et_device_info ;;
+    device-check|check) et_device_check ;;
     *) et_die "unknown detect command: $1" ;;
 esac

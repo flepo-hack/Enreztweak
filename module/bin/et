@@ -47,7 +47,7 @@ et_status_json() {
     _font=$(printf '%s' "$_font" | et_json_escape)
     _emoji=$(printf '%s' "$_emoji" | et_json_escape)
     _island=no
-    sh "${_BIN}/et-island.sh" status 2>/dev/null | grep -q 'installed=yes' && _island=yes
+    sh "${_BIN}/et-island.sh" status 2>/dev/null | grep -Eq 'own=yes|smartisland=yes' && _island=yes
     _deb=$(sh "${_BIN}/et-debloat.sh" status 2>/dev/null | head -n 1)
     _vulkan=$([ -f "${ET_DATA}/vulkan.on" ] && printf true || printf false)
     _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${GPU_MODE}\",\"vulkan\":${_vulkan}}"
@@ -226,7 +226,13 @@ et_api() {
             _out=$(sh "${_BIN}/et-font.sh" emoji "${1:-twemoji}" "${2:-}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
         island)
-            _out=$(sh "${_BIN}/et-island.sh" install "${1:-smartisland}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            _out=$(sh "${_BIN}/et-island.sh" install "${1:-enrez}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island-start)
+            _out=$(sh "${_BIN}/et-island.sh" start 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        island-stop)
+            _out=$(sh "${_BIN}/et-island.sh" stop 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
         island-open)
             _out=$(sh "${_BIN}/et-island.sh" open 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
@@ -245,6 +251,15 @@ et_api() {
             ;;
         vulkan)
             _out=$(sh "${_BIN}/et-gpu.sh" vulkan "${1:-status}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        display)
+            _out=$(sh "${_BIN}/et-display.sh" "${1:-status}" "${2:-}" 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        device)
+            _out=$(sh "${_BIN}/et-detect.sh" device 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        device-check)
+            _out=$(sh "${_BIN}/et-detect.sh" device-check 2>&1) && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
         thermal)
             case "${1:-}" in
@@ -293,7 +308,7 @@ Usage: et <command> [args]
   debloat list|apply|restore|uninstall|bgstop|search|pick|status
   font apply inter|restore|status
   emoji twemoji|apple <file>|off
-  island install|open|uninstall|status
+  island install [enrez|smartisland]|start|stop|open|uninstall|status
   iris [ask <text>|chat|setup|status|reset|search <q>]
   report                     full compatibility report
   selftest                   quick capability check
@@ -325,6 +340,9 @@ case "${1:-status}" in
     font) shift; sh "${_BIN}/et-font.sh" "$@" ;;
     emoji) shift; sh "${_BIN}/et-font.sh" emoji "$@" ;;
     island) shift; sh "${_BIN}/et-island.sh" "$@" ;;
+    display) shift; sh "${_BIN}/et-display.sh" "$@" ;;
+    device) sh "${_BIN}/et-detect.sh" device ;;
+    device-check) sh "${_BIN}/et-detect.sh" device-check ;;
     iris) shift; sh "${_BIN}/iris" "$@" ;;
     report) sh "${_BIN}/et-detect.sh" report ;;
     daemon) shift; sh "${_BIN}/et-daemon.sh" "$@" ;;

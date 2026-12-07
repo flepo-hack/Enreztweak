@@ -173,6 +173,33 @@ et_state_has() {
     [ -f "${ET_STATE}/$1" ]
 }
 
+et_write_public_status() {
+    _profile=$(et_state_get effective.profile "${PROFILE:-smart}")
+    _state=$(et_state_get effective.state "idle")
+    _cap=$(et_state_get effective.cap "0")
+    _temp=$(et_temp_max 2>/dev/null || printf '0')
+    _bat=$(et_battery_pct 2>/dev/null || printf '%s' '-1')
+    _charging=0
+    et_charging && _charging=1
+    _game=no
+    _fg=$(et_foreground_package 2>/dev/null || true)
+    [ -n "$_fg" ] && et_is_game "$_fg" && _game=yes
+    _body="profile=${_profile}
+state=${_state}
+cap=${_cap}
+temp=${_temp}
+battery=${_bat}
+charging=${_charging}
+game=${_game}"
+    for _path in "$(et_p /data/local/tmp/enreztweak_public)" "$(et_p /sdcard/Android/data/com.enrez.island/files/status)"; do
+        _dir=$(dirname "$_path")
+        mkdir -p "$_dir" 2>/dev/null || continue
+        printf '%s\n' "$_body" >"${_path}.tmp" 2>/dev/null || continue
+        chmod 0644 "${_path}.tmp" 2>/dev/null || true
+        mv -f "${_path}.tmp" "$_path" 2>/dev/null || true
+    done
+}
+
 et_cache_get() {
     [ -r "${ET_CACHE}/$1" ] && head -n 1 "${ET_CACHE}/$1" 2>/dev/null || printf '%s' "${2:-}"
 }
@@ -348,6 +375,43 @@ et_rom_name() {
         [ -n "$_v" ] && { printf '%s' "$_v"; return; }
     done
     printf 'Android'
+}
+
+et_device_profile() {
+    _model=$(getprop ro.product.model 2>/dev/null)
+    _soc=$(et_soc_name 2>/dev/null)
+    case "$_model $_soc" in
+        *CPH2467*|*CPH2465*|*"Nord CE 3 Lite"*|*SM6375*|*sm6375*)
+            printf 'oneplus-nord-ce3-lite' ;;
+        *) printf 'generic' ;;
+    esac
+}
+
+et_device_name() {
+    case "$(et_device_profile)" in
+        oneplus-nord-ce3-lite) printf 'OnePlus Nord CE 3 Lite 5G' ;;
+        *) getprop ro.product.model 2>/dev/null || printf 'Android device' ;;
+    esac
+}
+
+et_device_panel() {
+    case "$(et_device_profile)" in
+        oneplus-nord-ce3-lite) printf 'IPS LCD 120Hz' ;;
+        *) printf 'unknown' ;;
+    esac
+}
+
+et_device_refresh_max() {
+    case "$(et_device_profile)" in
+        oneplus-nord-ce3-lite) printf '120' ;;
+        *) printf '0' ;;
+    esac
+}
+
+et_device_config() {
+    _cfg="${MODDIR}/config/devices/$(et_device_profile).conf"
+    # shellcheck disable=SC1090
+    [ -r "$_cfg" ] && . "$_cfg" 2>/dev/null || true
 }
 
 et_android_sdk() {
@@ -633,6 +697,7 @@ et_update_module_prop() {
     fi
     awk -v d="description=${_desc}" 'BEGIN{FS=OFS="="} $1=="description"{print d; next} {print}' \
         "$_prop" >"${_prop}.tmp" 2>/dev/null && mv -f "${_prop}.tmp" "$_prop" 2>/dev/null || true
+    et_write_public_status
 }
 
 et_require_root() {
@@ -650,6 +715,7 @@ et_restore_all() {
     [ -r "${MODDIR}/bin/et-gpu.sh" ] && sh "${MODDIR}/bin/et-gpu.sh" restore
     [ -r "${MODDIR}/bin/et-ram.sh" ] && sh "${MODDIR}/bin/et-ram.sh" restore
     [ -r "${MODDIR}/bin/et-battery.sh" ] && sh "${MODDIR}/bin/et-battery.sh" restore
+    [ -r "${MODDIR}/bin/et-display.sh" ] && sh "${MODDIR}/bin/et-display.sh" restore
     rm -f "$ET_STATUS" 2>/dev/null || true
 }
 

@@ -116,7 +116,11 @@ et_font_apply_pack() {
             [ -d "$_dir" ] || { et_die "font assets missing: $_dir"; return 1; }
             ;;
         custom|apple)
-            [ -n "$_src" ] && [ -r "$_src" ] || { et_die "usage: et font apply custom /path/to/font.ttf"; return 1; }
+            [ -n "$_src" ] && [ -r "$_src" ] || { et_die "usage: et font apply apple /path/to/SF-Pro.otf"; return 1; }
+            if grep -a -q 'sbix' "$_src" 2>/dev/null; then
+                et_die "this is an Apple Color Emoji sbix font; use tools/convert-apple-emoji.sh first"
+                return 1
+            fi
             _dir="${ET_CACHE}/fontpack"
             rm -rf "$_dir"; mkdir -p "$_dir"
             for _w in Thin Light Regular Medium SemiBold Bold Black; do
@@ -193,6 +197,10 @@ et_emoji_apply() {
             ;;
         apple|custom)
             [ -n "$_src" ] && [ -r "$_src" ] || { et_die "usage: et emoji apple /path/to/AndroidColorEmoji.ttf"; return 1; }
+            if grep -a -q 'sbix' "$_src" 2>/dev/null; then
+                et_die "AppleColorEmoji.ttf is sbix; convert it with tools/convert-apple-emoji.sh on a PC first"
+                return 1
+            fi
             ;;
         off)
             et_emoji_restore
@@ -224,8 +232,8 @@ et_emoji_apply() {
     et_log OK "emoji: applied ${_pack} to ${_count} file(s); reboot required"
     printf 'Applied %s emoji to %s file(s). Reboot to see it.\n' "$_pack" "$_count"
     if [ "$_pack" = "apple" ]; then
-        printf 'Note: AppleColorEmoji.ttf uses the sbix format, which Android cannot render.\n'
-        printf 'Use an Android-compatible (CBDT/COLR) conversion that you are allowed to use.\n'
+        printf 'Note: Apple Color Emoji is proprietary. This module never bundles it.\n'
+        printf 'The file must be an Android-compatible CBDT/COLR conversion you are allowed to use.\n'
     fi
 }
 
@@ -254,6 +262,7 @@ et_font_status() {
 
 case "${1:-status}" in
     apply) et_font_apply_pack "${2:-inter}" "${3:-}" ;;
+    apple) et_font_apply_pack apple "${2:-}" ;;
     restore) et_font_restore ;;
     emoji) et_emoji_apply "${2:-twemoji}" "${3:-}" ;;
     emoji-restore) et_emoji_restore ;;

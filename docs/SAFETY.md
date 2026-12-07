@@ -129,15 +129,34 @@ If the UI looks wrong, run `et font restore` and reboot. Emoji overlays behave
 the same way. The module never replaces a font file outside its own overlay
 directory.
 
+Apple SF Pro and Apple Color Emoji are user-supplied. `et font apple` and
+`et emoji apple` refuse an `sbix` file, because Android cannot render it. Use
+`tools/convert-apple-emoji.sh` on a PC first. Removing the module removes the
+font/emoji overlay.
+
 ## Uninstall
 
 `uninstall.sh`:
 
 1. stops the daemon,
-2. restores every snapshot,
-3. removes the module's state, cache, config and Iris history,
-4. removes the Iris API key file,
-5. keeps `/data/adb/enreztweak/logs/` for diagnosis.
+2. restores CPU/GPU/RAM/battery/display snapshots,
+3. uninstalls the built-in EnreZ Island and removes its notification-listener
+   entry,
+4. removes the module's state, cache, config and Iris history,
+5. removes the Iris API key file,
+6. keeps `/data/adb/enreztweak/logs/` for diagnosis.
 
-It does **not** uninstall SmartIsland. Remove that app separately if you want it
-gone.
+SmartIsland is optional and downloaded separately. The module also removes it
+if it is installed. If you installed it manually, remove it with
+`et island uninstall smartisland`.
+
+## Display recovery
+
+If a display setting makes the phone hard to use:
+
+```sh
+su -c /data/adb/modules/enreztweak/bin/et display restore
+```
+
+That restores night mode, reduced colours, animation scales, refresh rate and
+brightness snapshots. The same restore runs from `et restore` and uninstall.

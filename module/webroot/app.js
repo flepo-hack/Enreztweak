@@ -132,6 +132,7 @@
         ['Font', s.font],
         ['Emoji', s.emoji],
         ['Dynamic Island', s.island],
+        ['Screen mode', s.display || 'off'],
         ['Debloat', s.debloat],
         ['Battery', `${s.battery}% · ${s.temp}°C`],
       ] : [['Status', (s && s.message) || 'unavailable']];
@@ -168,6 +169,7 @@
       $('#font-state').textContent = s.font || 'none';
       $('#emoji-state').textContent = s.emoji || 'none';
       $('#island-state').textContent = s.island || 'no';
+      $('#display-state').textContent = s.display || 'off';
     }
   }
 
@@ -285,12 +287,25 @@
         return run('emoji', 'custom', p);
       }
       case 'island-install': {
-        if (!await confirmAction('Install Dynamic Island', 'Download and install SmartIsland from its official GitHub release? About 10 MB.')) return;
-        return run('island', 'smartisland');
+        if (!await confirmAction('Install EnreZ Island', 'Install the bundled EnreZ Island overlay? No download, no network.')) return;
+        return run('island', 'enrez');
       }
       case 'island-open': return run('island-open');
+      case 'island-stop': return run('island-stop');
+      case 'oled-on': return run('display', 'oled', 'on');
+      case 'oled-off': return run('display', 'oled', 'off');
+      case 'display-status': {
+        const r = await bridge('display', 'status');
+        $('#display-detail').textContent = (r && (r.message || r.report)) || '—';
+        return r;
+      }
+      case 'device-check': {
+        const r = await bridge('device-check');
+        $('#device-check').textContent = (r && (r.message || r.report)) || '—';
+        return r;
+      }
       case 'island-uninstall': {
-        if (!await confirmAction('Uninstall Dynamic Island', 'Remove SmartIsland? Your other apps are not touched.')) return;
+        if (!await confirmAction('Uninstall EnreZ Island', 'Remove the bundled island app and its overlay permission? Your other apps are not touched.')) return;
         return run('island-uninstall');
       }
       case 'iris-ask': {
@@ -343,6 +358,7 @@
       return run('vulkan', t.checked ? 'on' : 'off');
     }
     if (t.id === 'gpu-mode') return run('gpu-mode', t.value);
+    if (t.id === 'refresh-mode') return run('display', 'refresh', t.value);
   });
 
   document.addEventListener('input', (e) => {

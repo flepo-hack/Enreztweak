@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0
+
+- Built-in **EnreZ Island** APK (`com.enrez.island`), bundled and signed.
+  Black pill overlay with notifications, music, charging, profile, state and
+  temperature. Long-press hides it for 5 minutes. Install, start, stop, open,
+  status and uninstall from CLI, terminal UI and WebUI. SmartIsland remains an
+  optional fallback.
+- **OLED-like screen** helper: dark UI, warm night display, reduced bright
+  colours, 0.5x animations, 120 Hz peak / 60 Hz minimum. Every value is saved
+  and restored. Separate night, refresh and brightness controls.
+- **OnePlus Nord CE 3 Lite 5G** profile (CPH2467/CPH2465, SM6375, Adreno 619,
+  IPS LCD 120 Hz) plus `et device` and `et device-check` acceptance tests.
+- **Iris** gains Grok/xAI and a local Grok-compatible (OpenAI API) provider.
+  Local mode needs no key and no token quota; Grok weights are not public, so
+  local mode uses any local model, including a Grok-style fine-tune.
+- **Apple font path**: `et font apple <path>` overlays a user-supplied SF Pro
+  OTF/TTF. `et emoji apple <path>` accepts a CBDT/CBLC conversion.
+- Vendored MIT **apple-emoji-ttf** converter (`tools/apple_emoji/`,
+  `tools/convert-apple-emoji.sh`) turns a user-supplied Apple Color Emoji TTC
+  into an Android CBDT/CBLC TTF. Apple assets are still not bundled.
+- New WebUI cards: OLED-like screen, device check, updated island controls.
+- Tests: 130+ offline shell checks and headless WebUI checks, including island
+  install/uninstall, display restore and the Nord profile.
+
 ## 1.0.0
 
 First release.

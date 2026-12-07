@@ -25,6 +25,8 @@ et_iris_defaults() {
         openai) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gpt-4o-mini; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.openai.com/v1/chat/completions ;;
         openrouter) [ -n "$IRIS_MODEL" ] || IRIS_MODEL='meta-llama/llama-3.3-70b-instruct:free'; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://openrouter.ai/api/v1/chat/completions ;;
         groq) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama-3.3-70b-versatile; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.groq.com/openai/v1/chat/completions ;;
+        grok) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=grok-3-mini; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.x.ai/v1/chat/completions ;;
+        grok-local|local) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=grok; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/v1/chat/completions ;;
         gemini) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gemini-2.0-flash; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://generativelanguage.googleapis.com/v1beta ;;
         ollama) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama3.2; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/api/chat ;;
         custom) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=local-model ;;
@@ -213,16 +215,33 @@ et_iris_request() {
     _extra=${2:-}
     _msgs="$(et_iris_messages_openai "$_extra"){\"role\":\"user\",\"content\":\"$(et_json_escape "$_user")\"}"
     case "$IRIS_PROVIDER" in
-        openai|openrouter|groq|custom)
-            [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+        openai|openrouter|groq|grok|grok-local|local|custom)
             _body="{\"model\":\"$(et_json_escape "$IRIS_MODEL")\",\"messages\":[${_msgs}],\"temperature\":0.7,\"max_tokens\":1200}"
-            _auth="Authorization: Bearer ${IRIS_API_KEY}"
-            if [ "$IRIS_PROVIDER" = "openrouter" ]; then
-                et_http_post_json "$IRIS_BASE_URL" "$_body" \
-                    -H "$_auth" -H 'HTTP-Referer: https://github.com/flepo-hack/Enreztweak' -H 'X-Title: EnreZ Iris'
-            else
-                et_http_post_json "$IRIS_BASE_URL" "$_body" -H "$_auth"
-            fi
+            case "$IRIS_PROVIDER" in
+                grok)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no xAI API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    ;;
+                grok-local|local)
+                    et_http_post_json "$IRIS_BASE_URL" "$_body"
+                    ;;
+                openrouter)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" \
+                        -H "Authorization: Bearer ${IRIS_API_KEY}" -H 'HTTP-Referer: https://github.com/flepo-hack/Enreztweak' -H 'X-Title: EnreZ Iris'
+                    ;;
+                custom)
+                    if [ -n "$IRIS_API_KEY" ]; then
+                        et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    else
+                        et_http_post_json "$IRIS_BASE_URL" "$_body"
+                    fi
+                    ;;
+                *)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    ;;
+            esac
             ;;
         gemini)
             [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
@@ -264,10 +283,15 @@ et_iris_ask_once() {
     _user=$1
     [ -n "$_user" ] || return 0
     et_iris_load
-    if [ "$IRIS_PROVIDER" != "ollama" ] && [ -z "$IRIS_API_KEY" ]; then
-        printf 'Iris is not configured yet. Run: iris setup\n'
-        return 1
-    fi
+    case "$IRIS_PROVIDER" in
+        ollama|local|grok-local|custom) ;;
+        *)
+            if [ -z "$IRIS_API_KEY" ]; then
+                printf 'Iris is not configured yet. Run: iris setup\n'
+                return 1
+            fi
+            ;;
+    esac
 
     _resp=$(et_iris_request "$_user") || { printf 'Request failed. Check your connection and key.\n'; return 1; }
     _ans=$(et_iris_extract_answer "$_resp")
@@ -302,8 +326,10 @@ et_iris_setup() {
     printf '  3) Groq (fast free tier)\n'
     printf '  4) Google Gemini\n'
     printf '  5) Ollama on this phone or LAN (no key, unlimited)\n'
-    printf '  6) Custom OpenAI-compatible endpoint\n'
-    printf 'Choose [1-6]: '
+    printf '  6) Grok / xAI (your key)\n'
+    printf '  7) Local Grok-compatible endpoint (OpenAI API on phone/LAN)\n'
+    printf '  8) Custom OpenAI-compatible endpoint\n'
+    printf 'Choose [1-8]: '
     read -r _p
     case "${_p:-1}" in
         1) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
@@ -311,7 +337,9 @@ et_iris_setup() {
         3) IRIS_PROVIDER=groq; _dm=llama-3.3-70b-versatile ;;
         4) IRIS_PROVIDER=gemini; _dm=gemini-2.0-flash ;;
         5) IRIS_PROVIDER=ollama; _dm=llama3.2 ;;
-        6) IRIS_PROVIDER=custom; _dm=local-model ;;
+        6) IRIS_PROVIDER=grok; _dm=grok-3-mini ;;
+        7) IRIS_PROVIDER=local; _dm=grok ;;
+        8) IRIS_PROVIDER=custom; _dm=local-model ;;
         *) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
     esac
     printf 'Model [%s]: ' "$_dm"
@@ -323,8 +351,21 @@ et_iris_setup() {
         read -r _u
         IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/api/chat}
         printf 'Ollama runs locally, so usage is unlimited. Start it with: ollama serve\n'
+    elif [ "$IRIS_PROVIDER" = "local" ]; then
+        IRIS_API_KEY=""
+        printf 'Local OpenAI-compatible URL [http://127.0.0.1:11434/v1/chat/completions]: '
+        read -r _u
+        IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/v1/chat/completions}
+        printf 'Local mode needs no key. Grok weights are not public; use any local model\n'
+        printf 'named grok, or change the model name. Usage is unlimited on your hardware.\n'
+    elif [ "$IRIS_PROVIDER" = "grok" ]; then
+        printf 'xAI API key (input is visible; paste carefully): '
+        read -r IRIS_API_KEY
+        printf 'Grok endpoint [https://api.x.ai/v1/chat/completions]: '
+        read -r _u
+        IRIS_BASE_URL=${_u:-https://api.x.ai/v1/chat/completions}
     else
-        printf 'API key (input is visible; paste carefully): '
+        printf 'API key (blank for none; input is visible): '
         read -r IRIS_API_KEY
         if [ "$IRIS_PROVIDER" = "custom" ]; then
             printf 'Endpoint URL: '

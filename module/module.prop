@@ -1,7 +1,7 @@
 id=enreztweak
 name=EnreZ Tweaks
-version=1.0.0
-versionCode=10000
+version=1.1.0
+versionCode=11000
 author=EnreZ
-description=Smart CPU/GPU/RAM tuning, reversible debloat, font/emoji, Dynamic Island, Iris AI
+description=Smart CPU/GPU/RAM tuning, reversible debloat, OLED-like display, built-in island, font/emoji, Iris AI (Grok/local)
 updateJson=https://raw.githubusercontent.com/flepo-hack/Enreztweak/main/update.json

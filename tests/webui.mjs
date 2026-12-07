@@ -33,7 +33,10 @@ const status = {
   vulkan: false,
   font: 'none',
   emoji: 'none',
-  island: 'no',
+  island: 'yes',
+  display: 'oled',
+  device_profile: 'oneplus-nord-ce3-lite',
+  panel: 'IPS LCD 120Hz',
   debloat: 'catalog=130 installed=4 disabled=2',
   clusters: [
     { name: 'cluster1', cpus: '0,1,2,3', governor: 'schedutil', min: 300000, max: 1800000, cur: 1300000 },
@@ -65,9 +68,12 @@ function stub({ status, packages }) {
     custom: { ok: true, message: 'Profile set to custom.' },
     font: { ok: true, message: 'Applied inter to 2 font file(s). Reboot to see it.' },
     emoji: { ok: true, message: 'Applied twemoji emoji to 1 file(s). Reboot to see it.' },
-    island: { ok: true, message: 'Installed. Open it once and allow notifications.' },
+    island: { ok: true, message: 'Built-in island installed and started.' },
     'island-open': { ok: true, message: 'opened' },
-    'island-uninstall': { ok: true, message: 'SmartIsland removed.' },
+    'island-stop': { ok: true, message: 'EnreZ Island service stop requested' },
+    'island-uninstall': { ok: true, message: 'EnreZ Island removed.' },
+    display: { ok: true, message: 'OLED-like mode on: dark UI, warm night light, reduced white point, 0.5x animations, 120 Hz peak / 60 Hz minimum.' },
+    'device-check': { ok: true, message: 'EnreZ device check: OnePlus Nord CE 3 Lite 5G\nPASS root\nPASS profile=oneplus-nord-ce3-lite\nsummary: 0 failure(s), 0 warning(s)' },
     'iris-status': { ok: true, message: 'provider=custom\nmodel=mock\napi_key=set' },
     'iris-ask': { ok: true, message: 'Hello from Iris. This is a test answer.' },
     panic: { ok: true, message: 'Panic restore done.' },
@@ -135,6 +141,13 @@ await page.screenshot({ path: path.join(shots, 'webui-home-full.png'), fullPage:
 await page.locator('.profile[data-profile="performance"]').click();
 await page.waitForTimeout(300);
 check('profile click toast', (await page.textContent('#toast')).includes('Full power'));
+
+await page.locator('.tab[data-tab="tune"]').click();
+await page.waitForTimeout(200);
+check('screen state', (await page.textContent('#display-state')) === 'oled');
+await page.locator('[data-action="oled-on"]').click();
+await page.waitForTimeout(300);
+check('screen toast', (await page.textContent('#toast')).includes('OLED-like'));
 
 await page.locator('.tab[data-tab="debloat"]').click();
 await page.waitForFunction(() => document.querySelectorAll('#deb-list .deb-row').length > 0, null, { timeout: 5000 });

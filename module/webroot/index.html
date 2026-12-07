@@ -94,6 +94,24 @@
         </select>
         <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <code>et vulkan off</code>, or hold Volume Down during boot for Magisk Safe Mode.</p>
       </div>
+
+      <div class="card">
+        <div class="card-head"><h2>OLED-like screen</h2><span class="hint" id="display-state">—</span></div>
+        <p class="note">Dark UI, warm night light, reduced white point, 0.5x animations and a 120 Hz peak. On an IPS LCD this is comfort and battery, not true OLED black.</p>
+        <div class="row">
+          <button class="btn primary" data-action="oled-on">Enable</button>
+          <button class="btn" data-action="oled-off">Disable</button>
+          <button class="btn" data-action="display-status">Status</button>
+        </div>
+        <label class="switch-row"><span>Refresh rate<small>peak / minimum</small></span>
+          <select id="refresh-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="60">60 Hz</option>
+            <option value="90">90 Hz</option>
+            <option value="120">120 Hz</option>
+          </select></label>
+        <pre id="display-detail" class="pre"></pre>
+      </div>
     </section>
 
     <section class="view" data-view="ram" hidden>
@@ -155,10 +173,11 @@
 
       <div class="card">
         <div class="card-head"><h2>Dynamic Island</h2><span class="hint" id="island-state">—</span></div>
-        <p class="note">Installs SmartIsland (GPL-3.0) from its official GitHub release and grants overlay, notification-listener and battery permissions. The APK is not bundled.</p>
+        <p class="note">Built-in EnreZ Island: black pill overlay with notifications, music, charging and live profile/temperature. Bundled in the module, no download, no network. Long-press the pill to hide it for 5 minutes. Fully removable.</p>
         <div class="row">
           <button class="btn primary" data-action="island-install">Install / repair</button>
           <button class="btn" data-action="island-open">Open</button>
+          <button class="btn" data-action="island-stop">Stop</button>
           <button class="btn danger" data-action="island-uninstall">Uninstall</button>
         </div>
       </div>
@@ -177,6 +196,8 @@
         <dl class="kv">
           <dt>OpenRouter</dt><dd>free models, one key</dd>
           <dt>OpenAI / Groq</dt><dd>your key, fast</dd>
+          <dt>Grok / xAI</dt><dd>your key, cloud</dd>
+          <dt>Local Grok-compatible</dt><dd>Ollama/llama.cpp, no key, unlimited</dd>
           <dt>Gemini</dt><dd>your key</dd>
           <dt>Ollama</dt><dd>local, no key, unlimited</dd>
         </dl>
@@ -187,6 +208,11 @@
       <div class="card">
         <div class="card-head"><h2>Compatibility report</h2><button class="btn small" data-action="report">Refresh</button></div>
         <pre id="report" class="pre tall">—</pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Device check</h2><button class="btn small" data-action="device-check">Run</button></div>
+        <p class="note">Checks root, device profile, CPU/GPU nodes, battery/thermal, island overlay and listener. Run it on the phone after install.</p>
+        <pre id="device-check" class="pre tall">—</pre>
       </div>
       <div class="card">
         <div class="card-head"><h2>Log</h2><button class="btn small" data-action="log">Refresh</button></div>

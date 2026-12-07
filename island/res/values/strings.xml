@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EnreZ Island</string>
+    <string name="channel_name">EnreZ Island</string>
+    <string name="channel_desc">Keeps the island overlay alive</string>
+    <string name="service_title">EnreZ Island</string>
+    <string name="service_text">Overlay service is running</string>
+</resources>

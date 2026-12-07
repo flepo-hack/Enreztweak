@@ -24,16 +24,35 @@ or downloaded at runtime. Their licenses apply to those parts.
 - Notes: the font is bundled. Attribution is kept in
   `module/assets/fonts/emoji/LICENSE.md`.
 
-## SmartIsland (Dynamic Island)
+## EnreZ Island (built-in Dynamic Island)
+
+- Author: EnreZ Tweaks contributors
+- License: GPL-3.0 (same as this repository)
+- Files: `island/`, `module/assets/apk/EnreZIsland.apk`
+- Notes: our own Android overlay app. It is bundled in the module ZIP and
+  needs no download. It reads a small public status file written by the module
+  and uses the Android notification-listener and overlay APIs. No network
+  permission is requested.
+
+## SmartIsland (optional Dynamic Island fallback)
 
 - Author: agupta07505
 - License: GPL-3.0
 - Source: https://github.com/agupta07505/SmartIsland
-- Notes: **not bundled**. `et island install` downloads the official APK from
-  GitHub Releases, verifies SHA-256
-  `1b2cfc235eb1bcb7f49400b9b14f3fb5d373a7858652d26e7c97b694acf0c52e`, and
-  installs it with Android's package manager. If the upstream release changes,
-  update `ET_ISLAND_SHA` in `module/bin/et-island.sh`.
+- Notes: **not bundled** and no longer the default. `et island install
+  smartisland` downloads the official APK from GitHub Releases, verifies
+  SHA-256 `1b2cfc235eb1bcb7f49400b9b14f3fb5d373a7858652d26e7c97b694acf0c52e`,
+  and installs it with Android's package manager.
+
+## apple-emoji-ttf (host converter)
+
+- Author: samuelngs and contributors
+- License: MIT
+- Source: https://github.com/samuelngs/apple-emoji-ttf
+- Files: `tools/apple_emoji/`, `tools/convert-apple-emoji.sh`
+- Notes: converts a **user-supplied** Apple Color Emoji TTC (sbix) into a
+  CBDT/CBLC TTF that Android can render. The Apple font is not included. See
+  `tools/apple_emoji/LICENSE` and `tools/apple_emoji/VENDORED.md`.
 
 ## Magisk module template
 
@@ -47,8 +66,9 @@ or downloaded at runtime. Their licenses apply to those parts.
 
 Apple SF Pro, Apple Color Emoji, and Apple's Dynamic Island implementation are
 proprietary and are **not** included, downloaded, or redistributed by this
-project. The font pack is Inter; the emoji pack is Twemoji; the island is
-SmartIsland. If you supply your own legally obtained Apple-compatible font, the
-module can install it from a local file. AppleColorEmoji.ttf uses the `sbix`
-format, which Android cannot render; use an Android-compatible conversion only
-if you have the right to do so.
+project. The bundled font is Inter; the bundled emoji font is Twemoji; the
+bundled island is our own EnreZ Island. If you supply your own legally obtained
+Apple font, `et font apple <path>` can overlay SF Pro (OTF/TTF). Apple Color
+Emoji is `sbix`, which Android cannot render; `tools/convert-apple-emoji.sh`
+converts a user-supplied TTC to CBDT/CBLC on a PC, then `et emoji apple <path>`
+installs the result. You are responsible for Apple's licence.

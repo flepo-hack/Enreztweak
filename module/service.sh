@@ -31,4 +31,10 @@ sh "$MODDIR/bin/et-gpu.sh" vulkan apply-boot 2>/dev/null || true
 sh "$MODDIR/bin/et" apply >>"$DATA/logs/boot.log" 2>&1 || true
 sh "$MODDIR/bin/et-daemon.sh" start >>"$DATA/logs/boot.log" 2>&1 || true
 
+# Start the optional built-in island if the user installed it.
+if et_have pm && pm path com.enrez.island >/dev/null 2>&1 && et_have am; then
+    am start-foreground-service -a com.enrez.island.START \
+        -n com.enrez.island/.IslandService >/dev/null 2>&1 || true
+fi
+
 exit 0
