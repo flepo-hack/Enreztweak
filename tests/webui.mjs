@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.3.4',
+  version: '1.3.5',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -24,7 +24,7 @@ const status = {
   free_kb: 3221225,
   profile: 'smart',
   effective: 'normal',
-  cap: 70,
+  cap: 85,
   enabled: true,
   daemon_running: true,
   gpu_mode: 'auto',
@@ -56,8 +56,8 @@ function stub({ status, packages }) {
     status,
     update: { ok: true, message: 'Update available: 9.9.9' },
     optimize: { ok: true, message: 'Recommended tuning applied: Smart profile, auto switch, auto GPU and auto display.' },
-    report: { ok: true, report: 'EnreZ Tweaks 1.3.4 — compatibility report\nDevice: SM8550\nVerdict: READY' },
-    log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=70%' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.3.5 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=85%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
     'debloat-apply-pkgs': { ok: true, message: 'Disabled 1 package(s).' },
@@ -66,7 +66,7 @@ function stub({ status, packages }) {
     'ram-status': { ok: true, message: 'MemTotal=8.0 GB MemAvailable=3.1 GB\nswappiness=60' },
     'ram-free': { ok: true, message: 'Freed about 412 MB' },
     'ram-trim': { ok: true, message: 'trim requested' },
-    profile: { ok: true, message: 'Profile set to smart (70% normal cap). Daemon is running.' },
+    profile: { ok: true, message: 'Profile set to smart (85% normal cap). Daemon is running.' },
     custom: { ok: true, message: 'Profile set to custom.' },
     font: { ok: true, message: 'Applied inter to 2 font file(s). Reboot to see it.' },
     emoji: { ok: true, message: 'Applied twemoji emoji to 1 file(s). Reboot to see it.' },
@@ -132,7 +132,7 @@ function check(name, cond) {
 }
 
 check('device line', (await page.textContent('#device')).includes('SM8550'));
-check('cpu cap rendered', (await page.textContent('#stat-cap')) === '70%');
+check('cpu cap rendered', (await page.textContent('#stat-cap')) === '85%');
 check('five profiles', (await page.locator('.profile').count()) === 5);
 check('smart active', await page.locator('.profile[data-profile="smart"]').evaluate((el) => el.classList.contains('active')));
 check('cluster rows', (await page.locator('.cluster').count()) === 2);

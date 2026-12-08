@@ -11,6 +11,7 @@ ET_PID="${ET_DATA}/daemon.pid"
 ET_STOP="${ET_DATA}/stop"
 ET_THERMAL_HOLD="${ET_DATA}/thermal_hold"
 ET_DEMAND_HITS="${ET_DATA}/demand.hits"
+ET_DEMAND_HOLD="${ET_DATA}/demand.hold"
 ET_INTERVAL=${ET_INTERVAL:-5}
 
 et_daemon_demand() {
@@ -21,15 +22,24 @@ et_daemon_demand() {
     [ "${_load:-0}" -gt "$_metric" ] && _metric=$_load
     _hits=$(cat "$ET_DEMAND_HITS" 2>/dev/null || printf '0')
     case "$_hits" in ''|*[!0-9]*) _hits=0 ;; esac
+    _now=$(date +%s 2>/dev/null || printf '0')
+    case "$_now" in ''|*[!0-9]*) _now=0 ;; esac
+    _hold=$(cat "$ET_DEMAND_HOLD" 2>/dev/null || printf '0')
+    case "$_hold" in ''|*[!0-9]*) _hold=0 ;; esac
+    _max=${DEMAND_HITS:-3}
     if [ "$_metric" -ge "${DEMAND_LOAD_PCT:-75}" ]; then
-        _hits=$((_hits + 1))
-        [ "$_hits" -gt "${DEMAND_HITS:-2}" ] && _hits=${DEMAND_HITS:-2}
+        # Jump to 100% on the first demanding sample, then keep it for a
+        # cooldown so the cap does not bounce between 85% and 100%.
+        _hits=$_max
+        printf '%s\n' "$((_now + ${DEMAND_HOLD_SEC:-20}))" >"$ET_DEMAND_HOLD" 2>/dev/null || true
     elif [ "$_metric" -le "${DEMAND_EXIT_PCT:-45}" ]; then
-        _hits=$((_hits - 1))
-        [ "$_hits" -lt 0 ] && _hits=0
+        if [ "$_now" -ge "$_hold" ]; then
+            _hits=$((_hits - 1))
+            [ "$_hits" -lt 0 ] && _hits=0
+        fi
     fi
     printf '%s\n' "$_hits" >"$ET_DEMAND_HITS" 2>/dev/null || true
-    [ "$_hits" -ge "${DEMAND_HITS:-2}" ]
+    [ "$_hits" -ge "$_max" ]
 }
 
 et_daemon_state() {

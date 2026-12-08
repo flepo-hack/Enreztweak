@@ -218,8 +218,8 @@ def test_cpu_profiles() -> None:
     make_root(); make_mock()
     p = run_et("profile", "smart")
     eq("smart rc", p.returncode, 0)
-    eq("smart policy0 max", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1300000")
-    eq("smart policy4 max", read("sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq"), "2000000")
+    eq("smart policy0 max", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1500000")
+    eq("smart policy4 max", read("sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq"), "2400000")
     eq("smart governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "schedutil")
     eq("smart min stays low", read("sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq"), "300000")
     contains("module.prop description", (MOD / "module.prop").read_text(), "description=smart")
@@ -254,7 +254,7 @@ def test_gpu() -> None:
     eq("gpu perf max_pwrlevel", read(base + "/max_pwrlevel"), "0")
 
     run_et("profile", "smart")
-    eq("gpu smart max_freq", read(base + "/devfreq/max_freq"), "550000000")
+    eq("gpu smart max_freq", read(base + "/devfreq/max_freq"), "670000000")
     eq("gpu smart min_freq", read(base + "/devfreq/min_freq"), "180000000")
 
     run_et("restore")
@@ -299,15 +299,20 @@ def test_daemon() -> None:
     w("proc/loadavg", "7.00 7.00 7.00 1/100 1234")
     shutil.rmtree(ROOTFS / "data/adb/enreztweak/cache", ignore_errors=True)
     run(MOD / "bin/et-daemon.sh", "once")
-    run(MOD / "bin/et-daemon.sh", "once")
     eq("demand cap 100", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1800000")
     eq("demand governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "performance")
     eq("demand state", read("data/adb/enreztweak/state/effective.state"), "demand")
 
     w("proc/loadavg", "0.10 0.10 0.10 1/100 1234")
     run(MOD / "bin/et-daemon.sh", "once")
-    run(MOD / "bin/et-daemon.sh", "once")
-    eq("normal cap 70", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1300000")
+    eq("demand hold prevents bounce", read("data/adb/enreztweak/state/effective.state"), "demand")
+
+    cfg = ROOTFS / "data/adb/enreztweak/config.conf"
+    cfg.write_text(cfg.read_text().replace("DEMAND_HOLD_SEC=20", "DEMAND_HOLD_SEC=0"))
+    (ROOTFS / "data/adb/enreztweak/demand.hold").unlink(missing_ok=True)
+    for _ in range(4):
+        run(MOD / "bin/et-daemon.sh", "once")
+    eq("normal cap 85", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1500000")
     eq("normal state", read("data/adb/enreztweak/state/effective.state"), "normal")
 
     w("sys/class/leds/lcd-backlight/brightness", "0")
@@ -331,7 +336,7 @@ def test_update() -> None:
     run_et("update", "install-auto", "on")
     eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
     p = run_et("update", "status")
-    contains("update status", p.stdout, "installed=1.3.4")
+    contains("update status", p.stdout, "installed=1.3.5")
     p = run_et("api", "update", "check")
     contains("api update ok", p.stdout, '"ok":true')
 

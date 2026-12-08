@@ -12,7 +12,12 @@
   function parseJSON(out) {
     const base = String(out || '').replace(/\r/g, '').trim();
     if (!base) return null;
-    const variants = [base, base.replace(/\n/g, ' '), base.replace(/[\n\t]/g, ' ')];
+    const variants = [
+      base,
+      base.replace(/\n/g, ' '),
+      base.replace(/[\n\t]/g, ' '),
+      base.replace(/[\u0000-\u001F\u007F]/g, ' '),
+    ];
     for (const text of variants) {
       for (let start = 0; start < text.length; start++) {
         const open = text[start];
@@ -34,7 +39,10 @@
           else if (ch === close) {
             depth--;
             if (depth === 0) {
-              try { return JSON.parse(text.slice(start, i + 1)); } catch (e) { /* try next start */ }
+              try {
+                const parsed = JSON.parse(text.slice(start, i + 1));
+                if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, 'ok')) return parsed;
+              } catch (e) { /* try next start */ }
               break;
             }
           }
@@ -221,6 +229,10 @@
 
   async function refresh() {
     const s = await bridge('status');
+    if (!s || s.ok === false || !s.version || !s.soc) {
+      renderStatus({ ok: false, message: (s && s.message) || 'Unexpected status payload from the WebUI bridge.' });
+      return;
+    }
     renderStatus(s);
   }
 

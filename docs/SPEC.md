@@ -24,7 +24,7 @@ custom ROMs are supported on a best-effort, node-discovery basis.
 |---|---|---|
 | R1 | Works from the Magisk Action button | `action.sh` external WebUI, terminal fallback, plus WebUI bridge |
 | R2 | CPU profiles: full power, smart, balanced, battery, gaming | `bin/et-cpu.sh` + `bin/et-daemon.sh` |
-| R3 | Smart mode: idle saves power, normal load ≈70 %, game =100 % | daemon state machine |
+| R3 | Smart mode: idle saves power, normal load ≈85 %, game =100 % | daemon state machine |
 | R4 | GPU tuning, including Vulkan opt-in and per-device paths | `bin/et-gpu.sh` |
 | R5 | RAM tuning and safe background cleanup | `bin/et-ram.sh` |
 | R6 | Debloat catalog with safe/reversible removal | `bin/et-debloat.sh` + `config/debloat-*.txt` |
@@ -76,7 +76,7 @@ These are deliberately not claimed, because claiming them would be false:
 | Profile | Idle | Normal app | Demanding task |
 |---|---|---|---|
 | `performance` | 100 % | 100 % | 100 % |
-| `smart` (default) | 40 % + powersave | 70 % | 100 % |
+| `smart` (default) | 40 % + powersave | 85 % | 100 % |
 | `balanced` | 35 % + powersave | 70 % | 100 % |
 | `battery` | 30 % + powersave | 50 % | 50 % |
 | `gaming` | 50 % | 80 % | 100 % |

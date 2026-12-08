@@ -42,8 +42,8 @@ et_ui_main() {
         et_ui_clear
         et_ui_header
         printf '  1) Performance   full power (max CPU/GPU)\n'
-        printf '  2) Smart         idle saves, apps 70%%, game 100%%  %s(recommended)%s\n' "$C_GRN" "$C_R"
-        printf '  3) Balanced      idle saves, apps 70%%, game 90%%\n'
+        printf '  2) Smart         idle saves, apps 85%%, game 100%%  %s(recommended)%s\n' "$C_GRN" "$C_R"
+        printf '  3) Balanced      idle saves, apps 70%%, game 100%%\n'
         printf '  4) Battery       cap 50%%, powersave\n'
         printf '  5) Gaming        game 100%%, lighter idle\n'
         printf '  6) Custom caps\n'

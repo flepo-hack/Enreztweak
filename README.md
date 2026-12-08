@@ -19,7 +19,7 @@ button. A WebUI is included for KernelSU, WebUI X and MMRL.
 |---|---|
 | CPU | Writes real `cpufreq` OPPs. Profiles: Performance, Smart, Balanced, Battery, Gaming, Custom. |
 | GPU | Adreno (`kgsl`), Mali, MediaTek `gpufreq`, and generic `devfreq`. Same profile caps. Optional Vulkan HWUI. |
-| Smart mode | Screen off / idle → 40 % + powersave. Normal app → 70 %. Game in the foreground → 100 %. |
+| Smart mode | Screen off / idle → 40 % + powersave. Normal app → 85 %. Game in the foreground → 100 %. |
 | RAM | `vm.*` sysctls, safe `am kill-all`, `drop_caches`, `fstrim`, zram status. |
 | Debloat | Curated catalogs with safe / caution / never levels. Default action is `pm disable-user` (reversible). |
 | Battery | Adaptive battery, scan-off, app standby, device idle, CPU idle governor. |
@@ -38,10 +38,10 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download [EnreZ-Tweaks-1.3.4.zip](EnreZ-Tweaks-1.3.4.zip) from this repository, or from Releases.
+1. Download [EnreZ-Tweaks-1.3.5.zip](EnreZ-Tweaks-1.3.5.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `81f305ae35f91c10687ad21fefea530579baec7b66a4206d8950629d33f9e1e3`
+SHA-256: `a485caec6102fc6067c6d63275703a08e9700c25e79b5e7f7bade942e146436a`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
@@ -53,7 +53,7 @@ Action menu. The module does not replace system files at install time.
 | Profile | Idle | Normal app | Demanding task |
 |---|---|---|---|
 | Performance | 100 % | 100 % | 100 % |
-| **Smart** (default) | 40 % + powersave | 70 % | 100 % |
+| **Smart** (default) | 40 % + powersave | 85 % | 100 % |
 | Balanced | 35 % + powersave | 70 % | 100 % |
 | Battery | 30 % + powersave | 50 % | 50 % |
 | Gaming | 50 % | 80 % | 100 % |
@@ -273,7 +273,7 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.4.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.5.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
 python3 tests/run_tests.py # 200+ offline assertions against a fake root
@@ -296,7 +296,7 @@ Apple-tyylisen Dynamic Islandin, OLED/auto/custom-näytön säädöt sekä
 DeepSeek-pohjaisen Iris-tekoälyavustajan. Kaikki toimii Magiskin Action-napista.
 
 - Asenna ZIP Magiskissa, käynnistä uudelleen, avaa Action.
-- Smart-profiili: idle säästää, normaalit sovellukset 70 %, peli 100 %.
+- Smart-profiili: idle säästää, normaalit sovellukset 85 %, peli 100 %.
 - Debloat on oletuksena palautettava (`pm disable-user`), ei poista mitään.
 - Apple-fontteja tai Apple-emojeja ei jaeta tekijänoikeussyistä. Inter ja
   Twemoji ovat avoimia. Omalla Apple-fontilla: `et font apple`, ja Apple Color

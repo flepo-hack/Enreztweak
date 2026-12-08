@@ -1,3 +1,13 @@
+## 1.3.5
+
+- Smart normal cap is now 85% (one-time migration from the old 70% default).
+- Demand mode jumps to 100% on the first high-load sample.
+- A 20-second hold plus 3 low samples prevents 85/100 bouncing and lag spikes.
+- Status JSON sanitizes CR/LF and display/GPU values before appending.
+- WebUI requires a valid status object instead of rendering undefined fields.
+- JSON parser tries control-character-normalized payloads and only accepts
+  objects that contain the API `ok` key.
+
 ## 1.3.4
 
 - Status JSON removes CR/LF from the detect payload and escapes display/GPU
