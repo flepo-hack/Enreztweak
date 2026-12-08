@@ -1,3 +1,11 @@
+## 1.3.4
+
+- Status JSON removes CR/LF from the detect payload and escapes display/GPU
+  mode before appending.
+- WebUI JSON parser tries raw, newline-normalized and tab-normalized variants
+  and every possible object start, so prefixed or multi-line payloads parse.
+- Better regression coverage for pretty/ prefixed bridge output.
+
 ## 1.3.3
 
 - Fix invalid status JSON on devices where the detect payload ends with CR

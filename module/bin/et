@@ -51,9 +51,10 @@ et_status_json() {
     sh "${_BIN}/et-island.sh" status 2>/dev/null | grep -Eq 'own=yes|smartisland=yes' && _island=yes
     _deb=$(sh "${_BIN}/et-debloat.sh" status 2>/dev/null | head -n 1)
     _vulkan=$([ -f "${ET_DATA}/vulkan.on" ] && printf true || printf false)
-    _display=$(et_state_get display.mode off)
-    _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"display\":\"${_display}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${GPU_MODE}\",\"vulkan\":${_vulkan}}"
-    _base=$(printf '%s' "$_base" | tr -d '\r' | sed -e 's/[[:space:]]*$//')
+    _display=$(printf '%s' "$(et_state_get display.mode off)" | et_json_escape)
+    _gpu_mode=$(printf '%s' "${GPU_MODE:-auto}" | et_json_escape)
+    _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"display\":\"${_display}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${_gpu_mode}\",\"vulkan\":${_vulkan}}"
+    _base=$(printf '%s' "$_base" | tr -d '\r\n' | sed -e 's/[[:space:]]*$//')
     case "$_base" in *\{*) _base="{${_base#*\{}" ;; esac
     case "$_base" in
         *\}) _base=${_base%?} ;;

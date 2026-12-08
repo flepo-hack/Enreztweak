@@ -10,35 +10,38 @@
   const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 
   function parseJSON(out) {
-    const text = String(out || '').replace(/\r/g, '').trim();
-    if (!text) return null;
-    const start = text.search(/[\[{]/);
-    if (start >= 0) {
-      const open = text[start];
-      const close = open === '{' ? '}' : ']';
-      let depth = 0;
-      let inString = false;
-      let escaped = false;
-      for (let i = start; i < text.length; i++) {
-        const ch = text[i];
-        if (inString) {
-          if (escaped) escaped = false;
-          else if (ch === '\\') escaped = true;
-          else if (ch === '"') inString = false;
-          continue;
-        }
-        if (ch === '"') { inString = true; continue; }
-        if (ch === open) depth++;
-        else if (ch === close) {
-          depth--;
-          if (depth === 0) {
-            try { return JSON.parse(text.slice(start, i + 1)); } catch (e) { /* fall through */ }
-            break;
+    const base = String(out || '').replace(/\r/g, '').trim();
+    if (!base) return null;
+    const variants = [base, base.replace(/\n/g, ' '), base.replace(/[\n\t]/g, ' ')];
+    for (const text of variants) {
+      for (let start = 0; start < text.length; start++) {
+        const open = text[start];
+        if (open !== '{' && open !== '[') continue;
+        const close = open === '{' ? '}' : ']';
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        for (let i = start; i < text.length; i++) {
+          const ch = text[i];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === '\\') escaped = true;
+            else if (ch === '"') inString = false;
+            continue;
+          }
+          if (ch === '"') { inString = true; continue; }
+          if (ch === open) depth++;
+          else if (ch === close) {
+            depth--;
+            if (depth === 0) {
+              try { return JSON.parse(text.slice(start, i + 1)); } catch (e) { /* try next start */ }
+              break;
+            }
           }
         }
       }
     }
-    const lines = text.split('\n').filter(Boolean);
+    const lines = base.split('\n').filter(Boolean);
     for (let i = lines.length - 1; i >= 0; i--) {
       try { return JSON.parse(lines[i]); } catch (e) { /* keep looking */ }
     }
