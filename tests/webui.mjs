@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.3.6',
+  version: '1.3.7',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -38,6 +38,12 @@ const status = {
   device_profile: 'oneplus-nord-ce3-lite',
   panel: 'IPS LCD 120Hz',
   debloat: 'catalog=130 installed=4 disabled=2',
+  demand: true,
+  thermal_relax: false,
+  ram_profile: 'auto',
+  battery_profile: 'auto',
+  update_auto: true,
+  update_install_auto: false,
   clusters: [
     { name: 'cluster1', cpus: '0,1,2,3', governor: 'schedutil', min: 300000, max: 1800000, cur: 1300000 },
     { name: 'cluster2', cpus: '4,5,6,7', governor: 'schedutil', min: 500000, max: 2800000, cur: 2000000 },
@@ -56,7 +62,7 @@ function stub({ status, packages }) {
     status,
     update: { ok: true, message: 'Update available: 9.9.9' },
     optimize: { ok: true, message: 'Recommended tuning applied: Smart profile, auto switch, auto GPU and auto display.' },
-    report: { ok: true, report: 'EnreZ Tweaks 1.3.6 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.3.7 — compatibility report\nDevice: SM8550\nVerdict: READY' },
     log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=85%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
@@ -84,6 +90,10 @@ function stub({ status, packages }) {
     thermal: { ok: true, message: 'thermal guard on' },
     autoswitch: { ok: true, message: 'auto switch on' },
     'gpu-mode': { ok: true, message: 'gpu mode auto' },
+    demand: { ok: true, message: 'Demand detection on.' },
+    'ram-profile': { ok: true, message: 'RAM profile set to battery.' },
+    'battery-profile': { ok: true, message: 'Battery profile set to aggressive.' },
+    'thermal-relax': { ok: true, message: 'Thermal relax on: backoff 85 C, emergency 92 C. Vendor trips untouched.' },
   };
   window.ksu = {
     exec: async (cmd) => {
@@ -144,6 +154,7 @@ check('optimize button', (await page.locator('[data-action="optimize"]').count()
 await page.locator('[data-action="optimize"]').click();
 await page.waitForTimeout(300);
 check('optimize toast', (await page.textContent('#toast')).includes('Recommended'));
+check('last action recorded', (await page.textContent('#last-action')).includes('Optimize now'));
 
 await page.locator('.profile[data-profile="performance"]').click();
 await page.waitForTimeout(300);
@@ -199,6 +210,19 @@ await page.fill('#iris-q', 'What is new?');
 await page.locator('[data-action="iris-ask"]').click();
 await page.waitForFunction(() => document.querySelector('#iris-a')?.textContent.includes('Hello from Iris'), null, { timeout: 5000 });
 check('iris answer', (await page.textContent('#iris-a')).includes('Hello from Iris'));
+
+await page.locator('.tab[data-tab="advanced"]').click();
+await page.waitForTimeout(200);
+check('advanced tab', !(await page.locator('[data-view="advanced"]').evaluate((el) => el.hidden)));
+check('demand switch on', await page.locator('#sw-demand').isChecked());
+await page.selectOption('#ram-profile', 'battery');
+await page.waitForTimeout(300);
+check('ram profile toast', (await page.textContent('#toast')).includes('RAM profile'));
+await page.fill('#gpu-custom', '80');
+await page.locator('[data-action="gpu-custom"]').click();
+await page.waitForTimeout(300);
+check('gpu custom toast', (await page.textContent('#toast')).includes('GPU cap'));
+await page.screenshot({ path: path.join(shots, 'webui-advanced.png'), fullPage: true });
 
 const pageErrors = await page.evaluate(() => window.__testErrors || []);
 check('no page errors', pageErrors.length === 0 && errors.length === 0);

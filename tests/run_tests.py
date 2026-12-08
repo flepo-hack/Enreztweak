@@ -290,6 +290,19 @@ def test_tweaks_cli() -> None:
     p = run_et("api", "optimize")
     contains("api optimize ok", p.stdout, '"ok":true')
 
+    p = run_et("ram-profile", "battery")
+    contains("ram profile output", p.stdout, "RAM profile set to battery")
+    eq("ram profile config", read("data/adb/enreztweak/config.conf").split("RAM_PROFILE=")[1].split("\n")[0], "battery")
+    p = run_et("battery-profile", "aggressive")
+    contains("battery profile output", p.stdout, "Battery profile set to aggressive")
+    eq("battery profile config", read("data/adb/enreztweak/config.conf").split("BATTERY_PROFILE=")[1].split("\n")[0], "aggressive")
+    p = run_et("demand", "off")
+    contains("demand output", p.stdout, "Demand detection off")
+    eq("demand config", read("data/adb/enreztweak/config.conf").split("DEMAND_DETECT=")[1].split("\n")[0], "0")
+    p = run_et("thermal-relax", "on")
+    contains("thermal relax output", p.stdout, "Thermal relax on")
+    eq("thermal relax config", read("data/adb/enreztweak/config.conf").split("THERMAL_UNLOCK=")[1].split("\n")[0], "1")
+
 
 def test_daemon() -> None:
     print("\nSmart daemon state machine")
@@ -336,7 +349,7 @@ def test_update() -> None:
     run_et("update", "install-auto", "on")
     eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
     p = run_et("update", "status")
-    contains("update status", p.stdout, "installed=1.3.6")
+    contains("update status", p.stdout, "installed=1.3.7")
     p = run_et("api", "update", "check")
     contains("api update ok", p.stdout, '"ok":true')
 

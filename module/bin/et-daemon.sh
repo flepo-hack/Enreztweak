@@ -12,7 +12,7 @@ ET_STOP="${ET_DATA}/stop"
 ET_THERMAL_HOLD="${ET_DATA}/thermal_hold"
 ET_DEMAND_HITS="${ET_DATA}/demand.hits"
 ET_DEMAND_HOLD="${ET_DATA}/demand.hold"
-ET_INTERVAL=${ET_INTERVAL:-5}
+ET_INTERVAL=${ET_INTERVAL:-10}
 
 et_daemon_demand() {
     [ "${DEMAND_DETECT:-1}" = "1" ] || return 1

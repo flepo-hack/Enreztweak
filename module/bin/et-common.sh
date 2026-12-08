@@ -3,7 +3,7 @@
 # shellcheck shell=sh
 
 # shellcheck disable=SC2034
-ET_VERSION="1.3.6"
+ET_VERSION="1.3.7"
 ET_ID="enreztweak"
 # shellcheck disable=SC2034
 ET_NAME="EnreZ Tweaks"
@@ -586,7 +586,7 @@ et_foreground_package() {
     _now=$(date +%s 2>/dev/null || printf '0')
     if [ -n "$_cached" ] && [ "$_now" -gt 0 ]; then
         _ts=$(et_cache_get "fg.at" '0')
-        [ $((_now - _ts)) -le 2 ] && { printf '%s' "$_cached"; return; }
+        [ $((_now - _ts)) -le 5 ] && { printf '%s' "$_cached"; return; }
     fi
 
     _pkg=""

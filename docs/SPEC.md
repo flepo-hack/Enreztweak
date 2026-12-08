@@ -83,8 +83,8 @@ These are deliberately not claimed, because claiming them would be false:
 | `custom` | user caps | user caps | user caps |
 
 "Demanding task" is detected dynamically from CPU busy time and load average.
-Two consecutive samples at or above 75 % enter `demand` state and use 100 %;
-two samples below 45 % release it. The old `config/games.txt` registry is an
+The first sample at or above 75 % enters `demand` state and uses 100 %; a
+20-second hold and three samples below 45 % release it. The old `config/games.txt` registry is an
 optional manual override and is off by default. "Idle" means screen off, or load
 below the idle threshold with no foreground app. Everything is a percentage of the kernel's own `cpuinfo_max_freq` per
 cluster, mapped onto that cluster's `scaling_available_frequencies` so only

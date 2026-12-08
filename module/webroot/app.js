@@ -104,30 +104,64 @@
     return n + ' KB';
   }
 
-  function toast(message, kind = '') {
+  function toast(message, kind = '', ms = 3600) {
     const el = $('#toast');
     el.textContent = message;
     el.className = 'toast ' + kind;
     el.hidden = false;
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => { el.hidden = true; }, 3600);
+    if (ms > 0) toast._t = setTimeout(() => { el.hidden = true; }, ms);
   }
 
   function setBusy(on) {
     state.busy = on;
     document.body.style.cursor = on ? 'progress' : '';
+    document.body.classList.toggle('busy', on);
+    $$('button').forEach((b) => { b.disabled = on; });
+  }
+
+  function actionLabel(cmd, args) {
+    const labels = {
+      optimize: 'Optimize now', 'ram-free': 'Free RAM', 'ram-trim': 'Trim storage',
+      'ram-zram': 'ZRAM', 'ram-status': 'RAM details', profile: 'Profile',
+      custom: 'Custom caps', 'gpu-mode': 'GPU cap', 'gpu-custom': 'GPU cap',
+      demand: 'Demand boost', 'ram-profile': 'RAM profile', 'battery-profile': 'Battery profile',
+      'thermal-relax': 'Thermal relax', 'deb-safe': 'Debloat safe', 'deb-selected': 'Debloat selected',
+      'deb-restore': 'Debloat restore', 'deb-bgstop': 'Stop background', 'update': 'Update',
+      'font-inter': 'Inter font', 'font-restore': 'Remove font', 'emoji-twemoji': 'Twemoji',
+      'emoji-off': 'Remove emoji', 'island-install': 'Island install', 'island-open': 'Island open',
+      'island-stop': 'Island stop', 'island-uninstall': 'Island uninstall', 'iris-ask': 'Iris',
+      'display': 'Display', 'vulkan': 'Vulkan', 'thermal': 'Thermal guard', 'autoswitch': 'Auto switch',
+    };
+    return labels[cmd] || cmd + (args && args.length ? ' ' + args.join(' ') : '');
+  }
+
+  function recordAction(label, r) {
+    const el = $('#last-action');
+    const when = $('#updated');
+    const message = (r && (r.message || r.report)) || (r && r.ok ? 'Done' : 'No response');
+    if (el) {
+      el.textContent = `${label}: ${String(message).split('\n')[0]}`;
+      el.className = 'note last-action';
+    }
+    if (when) when.textContent = new Date().toLocaleTimeString();
   }
 
   async function run(cmd, ...args) {
-    if (state.busy) return { ok: false, message: 'busy' };
+    if (state.busy) return { ok: false, message: 'Another action is still running' };
+    const label = actionLabel(cmd, args);
     setBusy(true);
-    const r = await bridge(cmd, ...args);
-    setBusy(false);
-    if (r && r.ok) {
-      toast(r.message ? String(r.message).split('\n')[0] : 'Done', 'good');
-    } else {
-      toast((r && r.message) || 'Action failed', 'bad');
+    toast(`Running ${label}…`, 'info', 0);
+    let r;
+    try {
+      r = await bridge(cmd, ...args);
+    } finally {
+      setBusy(false);
     }
+    const ok = !!(r && r.ok);
+    const first = (r && (r.message || r.report)) ? String(r.message || r.report).split('\n')[0] : (ok ? 'Done' : 'Action failed');
+    toast(`${label}: ${first}`, ok ? 'good' : 'bad', 6000);
+    recordAction(label, r);
     await refresh();
     return r;
   }
@@ -220,6 +254,12 @@
       $('#emoji-state').textContent = s.emoji || 'none';
       $('#island-state').textContent = s.island || 'no';
       $('#display-state').textContent = s.display || 'off';
+      const demand = $('#sw-demand'); if (demand) demand.checked = s.demand !== false;
+      const relax = $('#sw-thermal-relax'); if (relax) relax.checked = !!s.thermal_relax;
+      const rp = $('#ram-profile'); if (rp && s.ram_profile) rp.value = s.ram_profile;
+      const bp = $('#battery-profile'); if (bp && s.battery_profile) bp.value = s.battery_profile;
+      const ua = $('#sw-update-auto'); if (ua && typeof s.update_auto !== 'undefined') ua.checked = !!s.update_auto;
+      const ui = $('#sw-update-install'); if (ui && typeof s.update_install_auto !== 'undefined') ui.checked = !!s.update_install_auto;
     }
   }
 
@@ -234,6 +274,8 @@
       return;
     }
     renderStatus(s);
+    const when = $('#updated');
+    if (when) when.textContent = 'updated ' + new Date().toLocaleTimeString();
   }
 
   async function loadDebloat() {
@@ -291,6 +333,11 @@
         return r;
       }
       case 'optimize': return run('optimize');
+      case 'gpu-custom': {
+        const v = Number($('#gpu-custom').value);
+        if (!Number.isInteger(v) || v < 10 || v > 100) { toast('GPU cap must be 10-100%', 'bad'); return; }
+        return run('gpu-mode', String(v));
+      }
       case 'update-check': { const r = await run('update', 'check'); showTab('report'); return r; }
       case 'update-install': return run('update', 'install');
       case 'report': await loadReport(); showTab('report'); return;
@@ -396,7 +443,8 @@
       if (r && r.ok) {
         const note = name === 'performance' ? 'Full power. Watch the temperature.' :
           name === 'battery' ? 'Capped for battery life.' : 'Smart switching is active.';
-        toast(note, 'good');
+        const detail = String(r.message || '').split('\n')[0];
+        toast(detail ? `${note} ${detail}` : note, 'good', 6000);
       }
       return;
     }
@@ -416,6 +464,15 @@
     const t = e.target;
     if (t.id === 'sw-auto') return run('autoswitch', t.checked ? 'on' : 'off');
     if (t.id === 'sw-thermal') return run('thermal', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-demand') return run('demand', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-thermal-relax') {
+      if (t.checked && !await confirmAction('Thermal relax', 'This raises the module backoff to 85°C and emergency to 92°C. Vendor thermal trips are not changed. Continue?')) { t.checked = false; return; }
+      return run('thermal-relax', t.checked ? 'on' : 'off');
+    }
+    if (t.id === 'ram-profile') return run('ram-profile', t.value);
+    if (t.id === 'battery-profile') return run('battery-profile', t.value);
+    if (t.id === 'sw-update-auto') return run('update', 'auto', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-update-install') return run('update', 'install-auto', t.checked ? 'on' : 'off');
     if (t.id === 'sw-vulkan') {
       if (t.checked && !await confirmAction('Vulkan UI', 'Experimental. If the UI breaks, reboot and hold Volume Down for Safe Mode, or run et vulkan off.')) {
         t.checked = false; return;
@@ -437,7 +494,7 @@
   });
 
   const initial = (location.hash || '#home').slice(1);
-  showTab(['home', 'tune', 'ram', 'debloat', 'look', 'iris', 'report'].includes(initial) ? initial : 'home');
+  showTab(['home', 'tune', 'ram', 'debloat', 'look', 'iris', 'advanced', 'report'].includes(initial) ? initial : 'home');
   refresh();
-  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 8000);
+  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 15000);
 })();

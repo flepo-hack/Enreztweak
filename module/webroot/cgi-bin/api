@@ -28,7 +28,7 @@ _cmd=$(urldecode "$(_qv cmd)")
 _args=$(urldecode "$(_qv args)")
 
 case "$_cmd" in
-    status|report|profile|custom|optimize|update|restore|enable|panic|ram-free|ram-trim|ram-status|ram-zram|debloat-list|debloat-apply|debloat-apply-pkgs|debloat-restore|debloat-bgstop|font|emoji|island|island-start|island-stop|island-open|island-uninstall|island-status|display|device|device-check|iris-status|iris-ask|log|vulkan|thermal|autoswitch|gpu-mode) ;;
+    status|report|profile|custom|optimize|update|restore|enable|panic|ram-free|ram-trim|ram-status|ram-zram|ram-profile|battery-profile|thermal-relax|demand|debloat-list|debloat-apply|debloat-apply-pkgs|debloat-restore|debloat-bgstop|font|emoji|island|island-start|island-stop|island-open|island-uninstall|island-status|display|device|device-check|iris-status|iris-ask|log|vulkan|thermal|autoswitch|gpu-mode) ;;
     *) reply 400 '{"ok":false,"message":"command not allowed"}' ;;
 esac
 

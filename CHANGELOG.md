@@ -1,3 +1,14 @@
+## 1.3.7
+
+- Faster WebUI and lower background load: cached debloat/island summaries,
+  slower polling and a 10 s daemon interval.
+- Clear action feedback: running toast, result toast, and a Last action line
+  with the timestamp.
+- New More tab: demand boost, thermal relax, RAM/battery profiles, custom GPU
+  cap, daily update check and opt-in auto-install.
+- Plain-language notes on the Home and More tabs.
+- Real HTTP CGI + Chromium smoke test passes with no console errors.
+
 ## 1.3.6
 
 - Rebuild the status JSON directly from escaped fields instead of splicing

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>EnreZ Tweaks</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -37,6 +38,7 @@
           <button class="profile" data-profile="battery"><b>Battery</b><small>cap 50%</small></button>
           <button class="profile" data-profile="gaming"><b>Gaming</b><small>game 100%</small></button>
         </div>
+        <p class="note">Smart is the recommended default: it saves power at idle, keeps normal apps at 85%, and boosts to 100% only for demanding work. Performance is hotter; Battery is the coolest.</p>
       </div>
 
       <div class="card">
@@ -48,6 +50,11 @@
           <button class="action" data-action="report"><span class="ico">⌁</span><b>Report</b><small>compatibility</small></button>
           <button class="action danger" data-action="panic"><span class="ico">!</span><b>Panic restore</b><small>stock values</small></button>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Last action</h2><span class="hint" id="updated">not run yet</span></div>
+        <p id="last-action" class="note">No action yet. Tap <strong>Optimize now</strong> for a safe starting point.</p>
       </div>
 
       <div class="card">
@@ -232,6 +239,60 @@
       </div>
     </section>
 
+    <section class="view" data-view="advanced" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Advanced tweaks</h2><span class="hint">optional</span></div>
+        <p class="note">These are the extra controls that were previously terminal-only. Defaults are safe. Changes apply immediately where the device supports them.</p>
+        <label class="switch-row"><span>Demand boost<small>100% while CPU load stays high</small></span>
+          <input type="checkbox" id="sw-demand"><i></i></label>
+        <label class="switch-row"><span>Thermal relax<small>85°C backoff; vendor trips untouched</small></span>
+          <input type="checkbox" id="sw-thermal-relax"><i></i></label>
+        <label class="switch-row"><span>RAM profile<small>auto follows the active profile</small></span>
+          <select id="ram-profile" class="select">
+            <option value="auto">Auto</option>
+            <option value="performance">Performance</option>
+            <option value="balanced">Balanced</option>
+            <option value="battery">Battery</option>
+          </select></label>
+        <label class="switch-row"><span>Battery profile<small>auto / aggressive / balanced / off</small></span>
+          <select id="battery-profile" class="select">
+            <option value="auto">Auto</option>
+            <option value="aggressive">Aggressive</option>
+            <option value="balanced">Balanced</option>
+            <option value="off">Off</option>
+          </select></label>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Custom GPU cap</h2></div>
+        <p class="note">10–100% of the GPU kernel maximum. Leave on Auto unless you are testing a specific game.</p>
+        <div class="row">
+          <input class="search" id="gpu-custom" type="number" min="10" max="100" placeholder="10-100">
+          <button class="btn primary" data-action="gpu-custom">Apply</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Updates</h2></div>
+        <label class="switch-row"><span>Daily update check<small>reads GitHub release metadata</small></span>
+          <input type="checkbox" id="sw-update-auto"><i></i></label>
+        <label class="switch-row"><span>Install updates automatically<small>opt-in; verifies SHA-256</small></span>
+          <input type="checkbox" id="sw-update-install"><i></i></label>
+        <p class="note">Manual controls are in the Report tab. Auto-install only runs after a successful checksum check.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>What to use</h2></div>
+        <dl class="kv">
+          <dt>Smart</dt><dd>best default: saves idle power, 85% apps, 100% on demand</dd>
+          <dt>Demand boost</dt><dd>temporary 100% boost with a 20 s hold and no rapid bouncing</dd>
+          <dt>Thermal relax</dt><dd>only raises this module's backoff; the vendor thermal driver still wins</dd>
+          <dt>RAM / Battery profile</dt><dd>override the automatic kernel and battery tuning</dd>
+          <dt>Vulkan</dt><dd>experimental; reboot required and may break the UI on some ROMs</dd>
+        </dl>
+      </div>
+    </section>
+
     <section class="view" data-view="report" hidden>
       <div class="card">
         <div class="card-head"><h2>Compatibility report</h2><button class="btn small" data-action="report">Refresh</button></div>
@@ -266,6 +327,7 @@
     <button class="tab" data-tab="debloat"><span>▤</span>Debloat</button>
     <button class="tab" data-tab="look"><span>✦</span>Look</button>
     <button class="tab" data-tab="iris"><span>✳</span>Iris</button>
+    <button class="tab" data-tab="advanced"><span>⋯</span>More</button>
   </nav>
 </div>
 

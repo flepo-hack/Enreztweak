@@ -38,10 +38,10 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download [EnreZ-Tweaks-1.3.6.zip](EnreZ-Tweaks-1.3.6.zip) from this repository, or from Releases.
+1. Download [EnreZ-Tweaks-1.3.7.zip](EnreZ-Tweaks-1.3.7.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `f81f0fd11ef39c52d4e3b806661878b79777bd96b788252c3dea2a8b3ab4e67f`
+SHA-256: `8e03a62e32afc7e55f9689350afed466536a18053e23ae6fbe6d4ba8cf6b93d7`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
@@ -60,13 +60,28 @@ Action menu. The module does not replace system files at install time.
 | Custom | your caps | your caps | your caps |
 
 A demanding task is detected from real CPU busy time and load average, not from
-a fixed game list. Two consecutive samples at or above 75 % enter `demand`
-state and give 100 %. It drops back after two samples below 45 %. `games.txt`
-still exists as an optional manual override, but it is off by default.
+a fixed game list. The first sample at or above 75 % enters `demand` and gives
+100 %. It stays there for a 20-second hold and then needs three samples below
+45 % before stepping down. `games.txt` still exists as an optional manual
+override, but it is off by default.
 
 "Percent" is a percentage of the kernel's own `cpuinfo_max_freq` for each
 cluster. The module picks the highest real OPP at or below that point. It never
 writes a frequency outside `[cpuinfo_min_freq, cpuinfo_max_freq]`.
+
+## Advanced controls
+
+The WebUI **More** tab exposes the controls that used to be terminal-only:
+
+- Demand boost on/off.
+- Thermal relax on/off (85 °C module backoff; vendor thermal trips untouched).
+- RAM profile: auto, performance, balanced, battery.
+- Battery profile: auto, aggressive, balanced, off.
+- Custom GPU cap from 10 to 100 %.
+- Daily update check and opt-in automatic install.
+
+Every action now shows a running state, a result toast and a **Last action**
+line on the Home tab, so it is clear whether it actually ran.
 
 ## Action menu
 
@@ -273,7 +288,7 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.6.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.7.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
 python3 tests/run_tests.py # 200+ offline assertions against a fake root

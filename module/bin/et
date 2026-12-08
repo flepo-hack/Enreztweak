@@ -99,13 +99,18 @@ et_status_json() {
         _first=0
         printf '%s' "$(et_json_str "$_p")"
     done
-    printf '],"enabled":%s,"daemon_running":%s,"font":%s,"emoji":%s,"island":%s,"display":%s,"debloat":%s,"thermal_guard":%s,"auto_switch":%s,"gpu_mode":%s,"vulkan":%s}\n' \
+    printf '],"enabled":%s,"daemon_running":%s,"font":%s,"emoji":%s,"island":%s,"display":%s,"debloat":%s,"thermal_guard":%s,"auto_switch":%s,"gpu_mode":%s,"vulkan":%s,"demand":%s,"thermal_relax":%s,"ram_profile":%s,"battery_profile":%s,"update_auto":%s,"update_install_auto":%s}\n' \
         "$([ "${ENABLED:-1}" = "1" ] && printf true || printf false)" "$_drun" \
         "$(et_json_str "$_font")" "$(et_json_str "$_emoji")" "$(et_json_str "$_island")" \
         "$(et_json_str "$_display")" "$(et_json_str "$_deb")" \
         "$([ "${THERMAL_GUARD:-1}" = "1" ] && printf true || printf false)" \
         "$([ "${AUTO_SWITCH:-1}" = "1" ] && printf true || printf false)" \
-        "$(et_json_str "$_gpu_mode")" "$_vulkan"
+        "$(et_json_str "$_gpu_mode")" "$_vulkan" \
+        "$([ "${DEMAND_DETECT:-1}" = "1" ] && printf true || printf false)" \
+        "$([ "${THERMAL_UNLOCK:-0}" = "1" ] && printf true || printf false)" \
+        "$(et_json_str "${RAM_PROFILE:-auto}")" "$(et_json_str "${BATTERY_PROFILE:-auto}")" \
+        "$([ "${AUTO_UPDATE:-1}" = "1" ] && printf true || printf false)" \
+        "$([ "${AUTO_UPDATE_INSTALL:-0}" = "1" ] && printf true || printf false)"
 }
 
 et_cmd_profile() {
@@ -166,6 +171,35 @@ et_cmd_demand() {
         on) et_config_set DEMAND_DETECT 1; printf 'Demand detection on.\n' ;;
         off) et_config_set DEMAND_DETECT 0; printf 'Demand detection off.\n' ;;
         *) printf 'Usage: et demand on|off\n'; return 1 ;;
+    esac
+}
+et_cmd_ram_profile() {
+    case "${1:-}" in
+        auto|performance|balanced|battery) ;;
+        *) printf 'Usage: et ram-profile auto|performance|balanced|battery\n'; return 1 ;;
+    esac
+    et_config_set RAM_PROFILE "$1"
+    et_config_load
+    sh "${_BIN}/et-ram.sh" apply "$PROFILE" normal >/dev/null 2>&1 || true
+    printf 'RAM profile set to %s.\n' "$1"
+}
+
+et_cmd_battery_profile() {
+    case "${1:-}" in
+        auto|aggressive|balanced|off) ;;
+        *) printf 'Usage: et battery-profile auto|aggressive|balanced|off\n'; return 1 ;;
+    esac
+    et_config_set BATTERY_PROFILE "$1"
+    et_config_load
+    sh "${_BIN}/et-battery.sh" apply "$PROFILE" normal >/dev/null 2>&1 || true
+    printf 'Battery profile set to %s.\n' "$1"
+}
+
+et_cmd_thermal_relax() {
+    case "${1:-}" in
+        on) sh "${_BIN}/et-thermal.sh" relax on --yes ;;
+        off) sh "${_BIN}/et-thermal.sh" relax off ;;
+        *) printf 'Usage: et thermal-relax on|off\n'; return 1 ;;
     esac
 }
 
@@ -404,6 +438,18 @@ et_api() {
                 *) et_config_set GPU_MODE "$1"; et_api_output ok "gpu mode $1" ;;
             esac
             ;;
+        demand)
+            _out=$(et_cmd_demand "${1:-}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        ram-profile)
+            _out=$(et_cmd_ram_profile "${1:-}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        battery-profile)
+            _out=$(et_cmd_battery_profile "${1:-}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
+        thermal-relax)
+            _out=$(et_cmd_thermal_relax "${1:-}") && et_api_output ok "$_out" || et_api_output error "$_out"
+            ;;
         log)
             _out=$(tail -n 80 "$ET_LOG" 2>/dev/null) && et_api_output ok "$_out" || et_api_output error "$_out"
             ;;
@@ -423,6 +469,9 @@ Usage: et <command> [args]
   custom <idle> <load> <game>  custom caps in percent
   optimize                   Smart + auto switch + auto GPU + auto display
   demand on|off              dynamic demanding-task detection
+  ram-profile auto|performance|balanced|battery
+  battery-profile auto|aggressive|balanced|off
+  thermal-relax on|off       opt-in 85 C backoff (vendor trips untouched)
   update check|download|install  module update
   update auto on|off         daily update check
   update install-auto on|off automatic update install
@@ -459,6 +508,9 @@ case "${1:-status}" in
     custom) et_cmd_custom "${2:-40}" "${3:-70}" "${4:-100}" ;;
     optimize) et_cmd_optimize ;;
     demand) et_cmd_demand "${2:-}" ;;
+    ram-profile) et_cmd_ram_profile "${2:-}" ;;
+    battery-profile) et_cmd_battery_profile "${2:-}" ;;
+    thermal-relax) et_cmd_thermal_relax "${2:-}" ;;
     update) et_cmd_update "${2:-status}" "${3:-}" ;;
     gpu-mode) et_cmd_gpu_mode "${2:-}" ;;
     vulkan) sh "${_BIN}/et-gpu.sh" vulkan "${2:-status}" ;;
