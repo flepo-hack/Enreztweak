@@ -1,3 +1,11 @@
+## 1.3.8
+
+- Restore live responsiveness: WebUI refresh is 2 s and the daemon loop is 2 s.
+- Keep the cost low with static status caching (60 s), debloat cache (300 s),
+  island cache (60 s) and no DOM redraw when values are unchanged.
+- Refresh immediately when the browser tab becomes visible again.
+- Smart demand can reach 100% within roughly one daemon sample.
+
 ## 1.3.7
 
 - Faster WebUI and lower background load: cached debloat/island summaries,

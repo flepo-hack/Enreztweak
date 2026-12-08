@@ -40,12 +40,34 @@ et_status_json() {
     et_config_load
     _num() { case "${1:-}" in ''|*[!0-9-]*) printf '0' ;; *) printf '%s' "$1" ;; esac; }
 
-    _soc=$(et_soc_name)
-    _soc_family=$(sh "${_BIN}/et-detect.sh" family 2>/dev/null)
-    _gpu=$(sh "${_BIN}/et-detect.sh" gpu 2>/dev/null)
-    _rom=$(et_rom_name)
-    _root=$(et_root_name)
-    _sdk=$(_num "$(et_android_sdk)")
+    _cache="${ET_CACHE}/status.static"
+    _cache_at="${ET_CACHE}/status.static.at"
+    _now=$(date +%s 2>/dev/null || printf '0')
+    _at=$(cat "$_cache_at" 2>/dev/null || printf '0')
+    if [ -r "$_cache" ] && et_is_number "${_now:-}" && et_is_number "${_at:-}" &&
+        [ $((_now - _at)) -le 60 ]; then
+        IFS=$(printf '\t') read -r _soc _soc_family _gpu _rom _root _sdk _dprof _panel _refresh _slot _dynamic _selinux <"$_cache"
+    else
+        _soc=$(et_soc_name)
+        _soc_family=$(sh "${_BIN}/et-detect.sh" family 2>/dev/null)
+        _gpu=$(sh "${_BIN}/et-detect.sh" gpu 2>/dev/null)
+        _rom=$(et_rom_name)
+        _root=$(et_root_name)
+        _sdk=$(et_android_sdk)
+        _dprof=$(et_device_profile)
+        _panel=$(et_device_panel)
+        _refresh=$(et_device_refresh_max)
+        _slot=$(getprop ro.boot.slot_suffix 2>/dev/null || true)
+        _dynamic=$(getprop ro.boot.dynamic_partitions 2>/dev/null || true)
+        _selinux=$(getenforce 2>/dev/null || true)
+        et_mkdirs
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+            "$_soc" "$_soc_family" "$_gpu" "$_rom" "$_root" "$_sdk" "$_dprof" "$_panel" "$_refresh" "$_slot" "$_dynamic" "$_selinux" \
+            >"$_cache.tmp" 2>/dev/null && mv "$_cache.tmp" "$_cache" 2>/dev/null || true
+        printf '%s\n' "${_now:-0}" >"$_cache_at" 2>/dev/null || true
+    fi
+    _sdk=$(_num "$_sdk")
+    _refresh=$(_num "$_refresh")
     _temp=$(_num "$(et_temp_max)")
     _bat=$(_num "$(et_battery_pct)")
     _ram=$(_num "$(et_total_ram_kb)")
@@ -53,12 +75,6 @@ et_status_json() {
     _profile=${PROFILE:-smart}
     _eff=$(et_state_get effective.state idle)
     _cap=$(_num "$(et_state_get effective.cap 0)")
-    _dprof=$(et_device_profile)
-    _panel=$(et_device_panel)
-    _refresh=$(_num "$(et_device_refresh_max)")
-    _slot=$(getprop ro.boot.slot_suffix 2>/dev/null || true)
-    _dynamic=$(getprop ro.boot.dynamic_partitions 2>/dev/null || true)
-    _selinux=$(getenforce 2>/dev/null || true)
 
     _d=$(sh "${_BIN}/et-daemon.sh" status 2>/dev/null)
     case "$_d" in running*) _drun=true ;; *) _drun=false ;; esac
@@ -93,7 +109,19 @@ et_status_json() {
     done
     printf '],"gpu_nodes":['
     _first=1
-    _gpu_nodes=$(sh "${_BIN}/et-detect.sh" gpu-paths 2>/dev/null)
+    _gn_cache="${ET_CACHE}/status.gpu_nodes"
+    _gn_at="${ET_CACHE}/status.gpu_nodes.at"
+    _gn_now=$(date +%s 2>/dev/null || printf '0')
+    _gn_t=$(cat "$_gn_at" 2>/dev/null || printf '0')
+    if [ -r "$_gn_cache" ] && et_is_number "${_gn_now:-}" && et_is_number "${_gn_t:-}" &&
+        [ $((_gn_now - _gn_t)) -le 60 ]; then
+        _gpu_nodes=$(cat "$_gn_cache")
+    else
+        _gpu_nodes=$(sh "${_BIN}/et-detect.sh" gpu-paths 2>/dev/null)
+        et_mkdirs
+        printf '%s\n' "$_gpu_nodes" >"$_gn_cache.tmp" 2>/dev/null && mv "$_gn_cache.tmp" "$_gn_cache" 2>/dev/null || true
+        printf '%s\n' "${_gn_now:-0}" >"$_gn_at" 2>/dev/null || true
+    fi
     for _p in $_gpu_nodes; do
         [ "$_first" = 0 ] && printf ','
         _first=0

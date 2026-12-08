@@ -349,7 +349,7 @@ def test_update() -> None:
     run_et("update", "install-auto", "on")
     eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
     p = run_et("update", "status")
-    contains("update status", p.stdout, "installed=1.3.7")
+    contains("update status", p.stdout, "installed=1.3.8")
     p = run_et("api", "update", "check")
     contains("api update ok", p.stdout, '"ok":true')
 

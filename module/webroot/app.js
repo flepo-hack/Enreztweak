@@ -220,19 +220,27 @@
         ['Debloat', s.debloat],
         ['Battery', `${s.battery}% · ${s.temp}°C`],
       ] : [['Status', (s && s.message) || 'unavailable']];
-      live.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHTML(String(v))}</dd>`).join('');
+      const liveSig = JSON.stringify(rows);
+      if (live._sig !== liveSig) {
+        live.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHTML(String(v))}</dd>`).join('');
+        live._sig = liveSig;
+      }
     }
 
     const clusters = $('#clusters');
     if (clusters) {
       const list = (ok && Array.isArray(s.clusters)) ? s.clusters : [];
-      clusters.innerHTML = list.length ? list.map((c) => {
-        const pct = c.max > 0 ? Math.min(100, Math.round((c.cur / c.max) * 100)) : 0;
-        const mhz = (n) => Math.round(Number(n) / 1000);
-        return `<div class="cluster"><b>${escapeHTML(c.name)}</b>` +
-          `<span class="bar"><i style="width:${pct}%"></i></span>` +
-          `<span class="num">${mhz(c.cur)}/${mhz(c.max)} MHz</span></div>`;
-      }).join('') : '<span class="hint">no cpufreq nodes found</span>';
+      const clusterSig = JSON.stringify(list);
+      if (clusters._sig !== clusterSig) {
+        clusters.innerHTML = list.length ? list.map((c) => {
+          const pct = c.max > 0 ? Math.min(100, Math.round((c.cur / c.max) * 100)) : 0;
+          const mhz = (n) => Math.round(Number(n) / 1000);
+          return `<div class="cluster"><b>${escapeHTML(c.name)}</b>` +
+            `<span class="bar"><i style="width:${pct}%"></i></span>` +
+            `<span class="num">${mhz(c.cur)}/${mhz(c.max)} MHz</span></div>`;
+        }).join('') : '<span class="hint">no cpufreq nodes found</span>';
+        clusters._sig = clusterSig;
+      }
     }
 
     if (ok) {
@@ -496,5 +504,6 @@
   const initial = (location.hash || '#home').slice(1);
   showTab(['home', 'tune', 'ram', 'debloat', 'look', 'iris', 'advanced', 'report'].includes(initial) ? initial : 'home');
   refresh();
-  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 15000);
+  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.busy) refresh(); });
 })();
