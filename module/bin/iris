@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Iris — a tiny, on-demand assistant. No daemon, no wake lock, no bundled key.
+# Iris — on-demand assistant, DeepSeek local by default. No daemon, no bundled key.
 # shellcheck shell=sh
 set -u
 
@@ -14,7 +14,7 @@ ET_IRIS_CONF="${ET_DATA}/iris.conf"
 IRIS_DEFAULT_SYSTEM="You are Iris, a friendly assistant running on the user's phone. Be helpful and nice. If the answer depends on current facts, news, prices, weather, sport, or anything that may have changed recently, reply with exactly one line and nothing else: SEARCH: <short query>. You will then receive web results. Keep answers short and concrete. Say when you are not sure."
 
 et_iris_defaults() {
-    IRIS_PROVIDER=${IRIS_PROVIDER:-openrouter}
+    IRIS_PROVIDER=${IRIS_PROVIDER:-deepseek-local}
     IRIS_MODEL=${IRIS_MODEL:-}
     IRIS_API_KEY=${IRIS_API_KEY:-}
     IRIS_BASE_URL=${IRIS_BASE_URL:-}
@@ -22,13 +22,17 @@ et_iris_defaults() {
     IRIS_MAX_HISTORY=${IRIS_MAX_HISTORY:-12}
     IRIS_SYSTEM=${IRIS_SYSTEM:-$IRIS_DEFAULT_SYSTEM}
     case "$IRIS_PROVIDER" in
+        deepseek-local|local) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=deepseek-r1:1.5b; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/v1/chat/completions ;;
+        deepseek) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=deepseek-chat; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.deepseek.com/chat/completions ;;
+        grok-local) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=grok; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/v1/chat/completions ;;
         openai) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gpt-4o-mini; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.openai.com/v1/chat/completions ;;
         openrouter) [ -n "$IRIS_MODEL" ] || IRIS_MODEL='meta-llama/llama-3.3-70b-instruct:free'; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://openrouter.ai/api/v1/chat/completions ;;
         groq) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama-3.3-70b-versatile; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.groq.com/openai/v1/chat/completions ;;
+        grok) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=grok-3-mini; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://api.x.ai/v1/chat/completions ;;
         gemini) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=gemini-2.0-flash; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=https://generativelanguage.googleapis.com/v1beta ;;
-        ollama) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=llama3.2; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/api/chat ;;
+        ollama) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=deepseek-r1:1.5b; [ -n "$IRIS_BASE_URL" ] || IRIS_BASE_URL=http://127.0.0.1:11434/api/chat ;;
         custom) [ -n "$IRIS_MODEL" ] || IRIS_MODEL=local-model ;;
-        *) IRIS_PROVIDER=openrouter; IRIS_MODEL='meta-llama/llama-3.3-70b-instruct:free'; IRIS_BASE_URL=https://openrouter.ai/api/v1/chat/completions ;;
+        *) IRIS_PROVIDER=deepseek-local; IRIS_MODEL=deepseek-r1:1.5b; IRIS_BASE_URL=http://127.0.0.1:11434/v1/chat/completions ;;
     esac
 }
 
@@ -213,16 +217,37 @@ et_iris_request() {
     _extra=${2:-}
     _msgs="$(et_iris_messages_openai "$_extra"){\"role\":\"user\",\"content\":\"$(et_json_escape "$_user")\"}"
     case "$IRIS_PROVIDER" in
-        openai|openrouter|groq|custom)
-            [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+        openai|openrouter|groq|grok|grok-local|deepseek|deepseek-local|local|custom)
             _body="{\"model\":\"$(et_json_escape "$IRIS_MODEL")\",\"messages\":[${_msgs}],\"temperature\":0.7,\"max_tokens\":1200}"
-            _auth="Authorization: Bearer ${IRIS_API_KEY}"
-            if [ "$IRIS_PROVIDER" = "openrouter" ]; then
-                et_http_post_json "$IRIS_BASE_URL" "$_body" \
-                    -H "$_auth" -H 'HTTP-Referer: https://github.com/flepo-hack/Enreztweak' -H 'X-Title: EnreZ Iris'
-            else
-                et_http_post_json "$IRIS_BASE_URL" "$_body" -H "$_auth"
-            fi
+            case "$IRIS_PROVIDER" in
+                grok)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no xAI API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    ;;
+                deepseek)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no DeepSeek API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    ;;
+                deepseek-local|local|grok-local)
+                    et_http_post_json "$IRIS_BASE_URL" "$_body"
+                    ;;
+                openrouter)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" \
+                        -H "Authorization: Bearer ${IRIS_API_KEY}" -H 'HTTP-Referer: https://github.com/flepo-hack/Enreztweak' -H 'X-Title: EnreZ Iris'
+                    ;;
+                custom)
+                    if [ -n "$IRIS_API_KEY" ]; then
+                        et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    else
+                        et_http_post_json "$IRIS_BASE_URL" "$_body"
+                    fi
+                    ;;
+                *)
+                    [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
+                    et_http_post_json "$IRIS_BASE_URL" "$_body" -H "Authorization: Bearer ${IRIS_API_KEY}"
+                    ;;
+            esac
             ;;
         gemini)
             [ -n "$IRIS_API_KEY" ] || { et_die "no API key. Run: iris setup"; return 1; }
@@ -264,10 +289,15 @@ et_iris_ask_once() {
     _user=$1
     [ -n "$_user" ] || return 0
     et_iris_load
-    if [ "$IRIS_PROVIDER" != "ollama" ] && [ -z "$IRIS_API_KEY" ]; then
-        printf 'Iris is not configured yet. Run: iris setup\n'
-        return 1
-    fi
+    case "$IRIS_PROVIDER" in
+        ollama|deepseek-local|local|grok-local|custom) ;;
+        *)
+            if [ -z "$IRIS_API_KEY" ]; then
+                printf 'Iris is not configured yet. Run: iris setup\n'
+                return 1
+            fi
+            ;;
+    esac
 
     _resp=$(et_iris_request "$_user") || { printf 'Request failed. Check your connection and key.\n'; return 1; }
     _ans=$(et_iris_extract_answer "$_resp")
@@ -296,41 +326,78 @@ Answer the user's question using these results. If they are not enough, say so."
 }
 
 et_iris_setup() {
+    IRIS_API_KEY=""
+    IRIS_BASE_URL=""
     printf '\nIris setup\n'
-    printf '  1) OpenRouter (free models, one key)  [default]\n'
-    printf '  2) OpenAI\n'
-    printf '  3) Groq (fast free tier)\n'
-    printf '  4) Google Gemini\n'
-    printf '  5) Ollama on this phone or LAN (no key, unlimited)\n'
-    printf '  6) Custom OpenAI-compatible endpoint\n'
-    printf 'Choose [1-6]: '
+    printf '  1) DeepSeek locally via Ollama (no key, unlimited)  [default]\n'
+    printf '  2) DeepSeek API (your key)\n'
+    printf '  3) Ollama, any local model (no key, unlimited)\n'
+    printf '  4) OpenRouter (free models, one key)\n'
+    printf '  5) OpenAI\n'
+    printf '  6) Groq (fast free tier)\n'
+    printf '  7) Google Gemini\n'
+    printf '  8) Grok / xAI (your key)\n'
+    printf '  9) Local Grok-compatible endpoint (OpenAI API)\n'
+    printf ' 10) Custom OpenAI-compatible endpoint\n'
+    printf 'Choose [1-10]: '
     read -r _p
     case "${_p:-1}" in
-        1) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
-        2) IRIS_PROVIDER=openai; _dm=gpt-4o-mini ;;
-        3) IRIS_PROVIDER=groq; _dm=llama-3.3-70b-versatile ;;
-        4) IRIS_PROVIDER=gemini; _dm=gemini-2.0-flash ;;
-        5) IRIS_PROVIDER=ollama; _dm=llama3.2 ;;
-        6) IRIS_PROVIDER=custom; _dm=local-model ;;
-        *) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
+        1) IRIS_PROVIDER=deepseek-local; _dm='deepseek-r1:1.5b' ;;
+        2) IRIS_PROVIDER=deepseek; _dm=deepseek-chat ;;
+        3) IRIS_PROVIDER=ollama; _dm='deepseek-r1:1.5b' ;;
+        4) IRIS_PROVIDER=openrouter; _dm='meta-llama/llama-3.3-70b-instruct:free' ;;
+        5) IRIS_PROVIDER=openai; _dm=gpt-4o-mini ;;
+        6) IRIS_PROVIDER=groq; _dm=llama-3.3-70b-versatile ;;
+        7) IRIS_PROVIDER=gemini; _dm=gemini-2.0-flash ;;
+        8) IRIS_PROVIDER=grok; _dm=grok-3-mini ;;
+        9) IRIS_PROVIDER=local; _dm=grok ;;
+        10) IRIS_PROVIDER=custom; _dm=local-model ;;
+        *) IRIS_PROVIDER=deepseek-local; _dm='deepseek-r1:1.5b' ;;
     esac
     printf 'Model [%s]: ' "$_dm"
     read -r _m
     IRIS_MODEL=${_m:-$_dm}
-    if [ "$IRIS_PROVIDER" = "ollama" ]; then
-        IRIS_API_KEY=""
-        printf 'Ollama URL [http://127.0.0.1:11434/api/chat]: '
-        read -r _u
-        IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/api/chat}
-        printf 'Ollama runs locally, so usage is unlimited. Start it with: ollama serve\n'
-    else
-        printf 'API key (input is visible; paste carefully): '
-        read -r IRIS_API_KEY
-        if [ "$IRIS_PROVIDER" = "custom" ]; then
+    case "$IRIS_PROVIDER" in
+        deepseek-local|local|grok-local)
+            IRIS_API_KEY=""
+            printf 'Local OpenAI-compatible URL [http://127.0.0.1:11434/v1/chat/completions]: '
+            read -r _u
+            IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/v1/chat/completions}
+            printf 'Local mode needs no key. For DeepSeek: ollama pull deepseek-r1:1.5b\n'
+            printf 'Then: ollama serve. Usage is unlimited on your hardware.\n'
+            ;;
+        ollama)
+            IRIS_API_KEY=""
+            printf 'Ollama URL [http://127.0.0.1:11434/api/chat]: '
+            read -r _u
+            IRIS_BASE_URL=${_u:-http://127.0.0.1:11434/api/chat}
+            printf 'Ollama runs locally, so usage is unlimited. Start it with: ollama serve\n'
+            ;;
+        deepseek)
+            printf 'DeepSeek API key (input is visible; paste carefully): '
+            read -r IRIS_API_KEY
+            printf 'DeepSeek endpoint [https://api.deepseek.com/chat/completions]: '
+            read -r _u
+            IRIS_BASE_URL=${_u:-https://api.deepseek.com/chat/completions}
+            ;;
+        grok)
+            printf 'xAI API key (input is visible; paste carefully): '
+            read -r IRIS_API_KEY
+            printf 'Grok endpoint [https://api.x.ai/v1/chat/completions]: '
+            read -r _u
+            IRIS_BASE_URL=${_u:-https://api.x.ai/v1/chat/completions}
+            ;;
+        custom)
+            printf 'API key (blank for none; input is visible): '
+            read -r IRIS_API_KEY
             printf 'Endpoint URL: '
             read -r IRIS_BASE_URL
-        fi
-    fi
+            ;;
+        *)
+            printf 'API key (blank for none; input is visible): '
+            read -r IRIS_API_KEY
+            ;;
+    esac
     printf 'Enable web search? [Y/n]: '
     read -r _s
     case "${_s:-Y}" in [Nn]*) IRIS_SEARCH=none ;; *) IRIS_SEARCH=ddg ;; esac

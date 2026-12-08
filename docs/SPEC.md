@@ -10,8 +10,9 @@ A single Magisk / KernelSU / APatch module for rooted Android phones. It is
 installed as a normal module ZIP, needs no companion APK, and exposes its whole
 feature set from the Magisk **Action** button. A WebUI is included for root
 managers that support `webroot/` (KernelSU, WebUI X, MMRL). On Magisk the Action
-button opens the built-in terminal menu, whose item 15 starts the local-only
-WebUI bridge and opens it in the browser.
+button starts the local-only WebUI and opens it in an external browser window;
+no numeric terminal input is required. `ET_ACTION_TUI=1` keeps the old terminal
+menu as a fallback.
 
 Target users: people who want real, reversible tuning without a custom kernel.
 Primary target ROM: OxygenOS / ColorOS (OnePlus / OPPO / Realme). Stock AOSP and
@@ -21,16 +22,16 @@ custom ROMs are supported on a best-effort, node-discovery basis.
 
 | # | Requirement | Implementation |
 |---|---|---|
-| R1 | Works from the Magisk Action button | `action.sh` terminal menu, plus WebUI bridge |
+| R1 | Works from the Magisk Action button | `action.sh` external WebUI, terminal fallback, plus WebUI bridge |
 | R2 | CPU profiles: full power, smart, balanced, battery, gaming | `bin/et-cpu.sh` + `bin/et-daemon.sh` |
-| R3 | Smart mode: idle saves power, normal load ≈70 %, game =100 % | daemon state machine |
+| R3 | Smart mode: idle saves power, normal load ≈85 %, game =100 % | daemon state machine |
 | R4 | GPU tuning, including Vulkan opt-in and per-device paths | `bin/et-gpu.sh` |
 | R5 | RAM tuning and safe background cleanup | `bin/et-ram.sh` |
 | R6 | Debloat catalog with safe/reversible removal | `bin/et-debloat.sh` + `config/debloat-*.txt` |
 | R7 | Battery tuning | `bin/et-battery.sh` |
 | R8 | iPhone-style font (open SF-like face) | `bin/et-font.sh` + bundled Inter |
 | R9 | iPhone-style emoji (open fallback, user-supplied Apple font supported) | `bin/et-font.sh` |
-| R10 | iPhone-style Dynamic Island | `bin/et-island.sh` (installs SmartIsland, GPL-3.0) |
+| R10 | Apple-like Dynamic Island with Iris button | `island/` + `bin/et-island.sh` (bundled GPL-3.0 app) |
 | R11 | Iris AI assistant, on-device CLI, web search, no background process | `bin/iris` |
 | R12 | Stock / custom ROM / OxygenOS compatibility checks | `bin/et-detect.sh` |
 | R13 | No brick: boot guard, panic restore, full uninstall restore | `post-fs-data.sh`, `service.sh`, `uninstall.sh` |
@@ -54,9 +55,9 @@ These are deliberately not claimed, because claiming them would be false:
    Apple font files, `et-font.sh` can install them from a file the user
    supplies; the module never downloads them.
 4. **"Dynamic Island exactly like iPhone" is an app, not a kernel tweak.** The
-   module installs the open-source SmartIsland app and grants it the permissions
-   it needs. The result is an Android implementation of the island, not Apple's
-   proprietary code.
+   module bundles its own open-source `com.enrez.island` app: black pill, camera
+   dot, spring expansion, progress bars. The result is an Android implementation
+   of the island, not Apple's proprietary code.
 5. **Iris cannot be both cloud-quality, free and unlimited.** No hosted LLM is
    unlimited without a quota. Iris supports (a) any OpenAI-compatible endpoint
    with the user's key, (b) free-tier providers, and (c) a fully local Ollama /
@@ -72,20 +73,20 @@ These are deliberately not claimed, because claiming them would be false:
 
 ## 4. Profiles
 
-| Profile | Idle | Normal app | Game |
+| Profile | Idle | Normal app | Demanding task |
 |---|---|---|---|
 | `performance` | 100 % | 100 % | 100 % |
-| `smart` (default) | 40 % + powersave | 70 % | 100 % |
-| `balanced` | 35 % + powersave | 70 % | 90 % |
+| `smart` (default) | 40 % + powersave | 85 % | 100 % |
+| `balanced` | 35 % + powersave | 70 % | 100 % |
 | `battery` | 30 % + powersave | 50 % | 50 % |
 | `gaming` | 50 % | 80 % | 100 % |
 | `custom` | user caps | user caps | user caps |
 
-"Game" means the foreground package is in the game registry
-(`config/games.txt` + user additions), matches a known game package pattern, or
-ships a known game engine library (`libunity.so`, `libil2cpp.so`, `libUE4.so`).
-"Idle" means screen off, or load below the idle threshold with no foreground
-app. Everything is a percentage of the kernel's own `cpuinfo_max_freq` per
+"Demanding task" is detected dynamically from CPU busy time and load average.
+The first sample at or above 75 % enters `demand` state and uses 100 %; a
+20-second hold and three samples below 45 % release it. The old `config/games.txt` registry is an
+optional manual override and is off by default. "Idle" means screen off, or load
+below the idle threshold with no foreground app. Everything is a percentage of the kernel's own `cpuinfo_max_freq` per
 cluster, mapped onto that cluster's `scaling_available_frequencies` so only
 real OPPs are written.
 
@@ -135,8 +136,11 @@ real OPPs are written.
 ## 7. Iris AI
 
 - Runs only when invoked. No service, no wake lock, no background process.
-- Providers: `openai`, `openrouter`, `groq`, `gemini`, `ollama`, `custom`
-  (OpenAI-compatible).
+- Opens from the expanded island's Iris button or the Action menu.
+- Default provider: `deepseek-local` through Ollama (`deepseek-r1:1.5b`), no
+  key, no token quota.
+- Other providers: `deepseek` (official API), `ollama`, `openai`, `openrouter`,
+  `groq`, `gemini`, `grok`, `custom` (OpenAI-compatible).
 - Web search: DuckDuckGo HTML. Set `IRIS_SEARCH=off` to disable it.
 - Conversation stored locally in `/data/adb/enreztweak/iris/history`.
 - System instruction: "You are Iris. Be helpful and nice. Search the web when
@@ -158,9 +162,10 @@ real OPPs are written.
 
 1. `shellcheck` passes on every shell script (severity: warning).
 2. `tests/run_tests.py` exercises CPU clamping, profile application/restore,
-   debloat filtering, thermal guard and JSON escaping against a fake root.
-3. `tests/webui.mjs` loads the WebUI in headless Chromium, stubs the bridge,
-   switches a profile and captures a screenshot.
+   debloat filtering, thermal guard, display modes and JSON escaping against a
+   fake root.
+3. `tests/webui.mjs` loads the WebUI with Playwright/Chromium, stubs the bridge,
+   switches a profile, exercises display controls and captures screenshots.
 4. `tools/build.sh` produces a ZIP whose root contains `module.prop`, and whose
    `customize.sh` is syntactically valid.
 5. The ZIP installs in Magisk's installer logic (structure check) and

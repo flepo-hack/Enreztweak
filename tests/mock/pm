@@ -19,10 +19,16 @@ case "$1" in
     enable)
         pkg=$4; setpkg "$pkg" 1 0; echo "Package $pkg new state: enabled" ;;
     uninstall)
-        pkg=$5; setpkg "$pkg" 0 0; echo "Success" ;;
+        pkg=""
+        eval "pkg=\${$#}"
+        setpkg "$pkg" 0 0; echo "Success" ;;
     install)
-        apk=$3
-        case "$apk" in *SmartIsland*) setpkg com.agupta07505.smartisland 1 0 ;; esac
+        apk=""
+        eval "apk=\${$#}"
+        case "$apk" in
+            *SmartIsland*) setpkg com.agupta07505.smartisland 1 0 ;;
+            *EnreZIsland*) setpkg com.enrez.island 1 0 ;;
+        esac
         echo "Success" ;;
     *) exit 0 ;;
 esac

@@ -30,6 +30,7 @@ TMPWEB="$DATA/webui-$$"
 rm -rf "$TMPWEB" 2>/dev/null || true
 mkdir -p "$TMPWEB" 2>/dev/null || true
 cp -r "$MODDIR/webroot"/. "$TMPWEB"/ 2>/dev/null || true
+chmod 0755 "$TMPWEB/cgi-bin/api" 2>/dev/null || true
 printf '%s\n' "$MODDIR" >"$TMPWEB/.moddir" 2>/dev/null || true
 
 MODDIR="$MODDIR" "$BUSYBOX" httpd -f -p "127.0.0.1:${PORT}" -h "$TMPWEB" &
@@ -48,7 +49,11 @@ trap cleanup EXIT INT TERM
 URL="http://127.0.0.1:${PORT}/?token=${TOKEN}"
 echo "EnreZ Tweaks WebUI: $URL"
 echo "Local-only, token-protected. Closing this session stops the server."
-am start -a android.intent.action.VIEW -d "$URL" >/dev/null 2>&1 || true
+if ! am start -a android.intent.action.VIEW -d "$URL" >/dev/null 2>&1; then
+    echo "Could not open a browser. Use the URL above or set ET_ACTION_TUI=1."
+    cleanup
+    exit 1
+fi
 
 wait "$PID" 2>/dev/null
 cleanup

@@ -7,3 +7,5 @@ __pycache__/
 *.log
 module/module.prop.orig
 .openhands/
+island/build/
+module/assets/apk/*.idsig

@@ -51,16 +51,42 @@ chmod 0755 "$MOD/action.sh" "$MOD/post-fs-data.sh" "$MOD/service.sh" "$MOD/unins
 say "== package =="
 mkdir -p "$DIST"
 rm -f "$ZIP"
-(
-    cd "$MOD"
-    zip -q -r -9 "$ZIP" . -x '*.DS_Store' '*/.git/*'
-)
+# Always use the Python packer. The zip(1) CLI adds directory entries and
+# platform metadata, which makes the release artifact differ from local builds.
+python3 - "$ZIP" "$MOD" <<'PY'
+import os
+import sys
+import zipfile
+
+out, root = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for dirpath, dirnames, files in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in (".git",))
+        for name in sorted(files):
+            if name == ".DS_Store":
+                continue
+            full = os.path.join(dirpath, name)
+            arc = os.path.relpath(full, root)
+            info = zipfile.ZipInfo.from_file(full, arc)
+            # Fixed timestamps make the ZIP byte-identical across checkouts.
+            info.date_time = (2020, 1, 1, 0, 0, 0)
+            with open(full, "rb") as fh:
+                z.writestr(info, fh.read(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+PY
 [ -f "$ZIP" ] || fail "zip creation failed"
 
 say "== verify =="
-unzip -l "$ZIP" | grep -q ' module.prop$' || fail "module.prop is not at ZIP root"
-unzip -l "$ZIP" | grep -q ' customize.sh$' || fail "customize.sh is not at ZIP root"
-unzip -l "$ZIP" | grep -q ' META-INF/com/google/android/update-binary$' || fail "update-binary missing from ZIP"
+python3 - "$ZIP" <<'PY' || fail "module ZIP is missing required files"
+import sys
+import zipfile
+
+names = set(zipfile.ZipFile(sys.argv[1]).namelist())
+required = ("module.prop", "customize.sh", "META-INF/com/google/android/update-binary")
+missing = [name for name in required if name not in names]
+if missing:
+    print("missing: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+PY
 
 SIZE=$(wc -c <"$ZIP" | tr -d ' ')
 SHA=$(sha256sum "$ZIP" | awk '{print $1}')

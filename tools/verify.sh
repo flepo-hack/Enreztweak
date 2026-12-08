@@ -5,9 +5,14 @@ set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 
-echo "== shellcheck =="
-find module tools tests -type f \( -name '*.sh' -o -name 'et' -o -name 'iris' -o -name 'api' -o -path '*/tests/mock/*' \) -not -path '*/node_modules/*' -print0 |
-    xargs -0 shellcheck -S warning -s sh
+echo "== shell syntax / shellcheck =="
+if command -v shellcheck >/dev/null 2>&1; then
+    find module tools tests -type f \( -name '*.sh' -o -name 'et' -o -name 'iris' -o -name 'api' -o -path '*/tests/mock/*' \) -not -path '*/node_modules/*' -print0 |
+        xargs -0 shellcheck -S warning -s sh
+else
+    echo "shellcheck not installed; running sh -n"
+    find module tools tests -type f \( -name '*.sh' -o -name 'et' -o -name 'iris' -o -name 'api' -o -path '*/tests/mock/*' \) -not -path '*/node_modules/*' -exec sh -n {} \;
+fi
 
 echo "== offline tests =="
 python3 tests/run_tests.py

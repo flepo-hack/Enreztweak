@@ -24,6 +24,15 @@ case "${1:-}" in
                 fi
             fi
         fi
+        # Prefer an external WebUI window. It needs no numeric terminal input
+        # and works from the Magisk Action button.
+        if [ -z "${ET_ACTION_TUI:-}" ]; then
+            echo "Opening the EnreZ Tweaks WebUI..."
+            if sh "$MODDIR/bin/et-webui.sh"; then
+                exit 0
+            fi
+            echo "WebUI could not start; falling back to the terminal menu."
+        fi
         exec sh "$MODDIR/bin/et-ui.sh"
         ;;
 esac

@@ -169,6 +169,12 @@ def make_mock(packages=None) -> None:
         '</body></html>\n'
     )
     (MOCK / "download.bin").write_bytes(b"dummy")
+    (MOCK / "update.json").write_text(json.dumps({
+        "version": "9.9.9",
+        "versionCode": 99999,
+        "zipUrl": "https://example.test/EnreZ-Tweaks-9.9.9.zip",
+        "sha256": "",
+    }))
 
 
 def env() -> dict:
@@ -212,8 +218,8 @@ def test_cpu_profiles() -> None:
     make_root(); make_mock()
     p = run_et("profile", "smart")
     eq("smart rc", p.returncode, 0)
-    eq("smart policy0 max", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1300000")
-    eq("smart policy4 max", read("sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq"), "2000000")
+    eq("smart policy0 max", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1500000")
+    eq("smart policy4 max", read("sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq"), "2400000")
     eq("smart governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "schedutil")
     eq("smart min stays low", read("sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq"), "300000")
     contains("module.prop description", (MOD / "module.prop").read_text(), "description=smart")
@@ -248,7 +254,7 @@ def test_gpu() -> None:
     eq("gpu perf max_pwrlevel", read(base + "/max_pwrlevel"), "0")
 
     run_et("profile", "smart")
-    eq("gpu smart max_freq", read(base + "/devfreq/max_freq"), "550000000")
+    eq("gpu smart max_freq", read(base + "/devfreq/max_freq"), "670000000")
     eq("gpu smart min_freq", read(base + "/devfreq/min_freq"), "180000000")
 
     run_et("restore")
@@ -256,23 +262,96 @@ def test_gpu() -> None:
     eq("gpu restore max", read(base + "/devfreq/max_freq"), "800000000")
 
 
+def test_tweaks_cli() -> None:
+    print("\nTweaks CLI")
+    make_root(); make_mock()
+    p = run_et("gpu-mode", "max")
+    contains("gpu-mode max output", p.stdout, "GPU mode set to max")
+    eq("gpu-mode config", read("data/adb/enreztweak/config.conf").split("GPU_MODE=")[1].split("\n")[0], "max")
+    eq("gpu-mode applied", read("sys/class/kgsl/kgsl-3d0/devfreq/max_freq"), "800000000")
+
+    run_et("vulkan", "on")
+    check("vulkan flag", exists("data/adb/enreztweak/vulkan.on"))
+    p = run_et("vulkan", "status")
+    contains("vulkan status", p.stdout, "vulkan: on")
+    run_et("vulkan", "off")
+    check("vulkan flag removed", not exists("data/adb/enreztweak/vulkan.on"))
+
+    run_et("autoswitch", "off")
+    eq("autoswitch off config", read("data/adb/enreztweak/config.conf").split("AUTO_SWITCH=")[1].split("\n")[0], "0")
+
+    p = run_et("optimize")
+    contains("optimize output", p.stdout, "Recommended tuning applied")
+    cfg = read("data/adb/enreztweak/config.conf")
+    eq("optimize profile", cfg.split("PROFILE=")[1].split("\n")[0], "smart")
+    eq("optimize auto switch", cfg.split("AUTO_SWITCH=")[1].split("\n")[0], "1")
+    eq("optimize gpu mode", cfg.split("GPU_MODE=")[1].split("\n")[0], "auto")
+    eq("optimize display", read("data/adb/enreztweak/state/display.mode"), "auto")
+    p = run_et("api", "optimize")
+    contains("api optimize ok", p.stdout, '"ok":true')
+
+    p = run_et("ram-profile", "battery")
+    contains("ram profile output", p.stdout, "RAM profile set to battery")
+    eq("ram profile config", read("data/adb/enreztweak/config.conf").split("RAM_PROFILE=")[1].split("\n")[0], "battery")
+    p = run_et("battery-profile", "aggressive")
+    contains("battery profile output", p.stdout, "Battery profile set to aggressive")
+    eq("battery profile config", read("data/adb/enreztweak/config.conf").split("BATTERY_PROFILE=")[1].split("\n")[0], "aggressive")
+    p = run_et("demand", "off")
+    contains("demand output", p.stdout, "Demand detection off")
+    eq("demand config", read("data/adb/enreztweak/config.conf").split("DEMAND_DETECT=")[1].split("\n")[0], "0")
+    p = run_et("thermal-relax", "on")
+    contains("thermal relax output", p.stdout, "Thermal relax on")
+    eq("thermal relax config", read("data/adb/enreztweak/config.conf").split("THERMAL_UNLOCK=")[1].split("\n")[0], "1")
+
+
 def test_daemon() -> None:
     print("\nSmart daemon state machine")
     make_root(); make_mock()
     run_et("profile", "smart")
-    (ROOTFS / "data/adb/enreztweak/games.txt").write_text("com.example.game|test game\n")
-    (MOCK / "foreground").write_text("com.example.game\n")
+    (MOCK / "foreground").write_text("com.example.app\n")
+    w("proc/loadavg", "7.00 7.00 7.00 1/100 1234")
     shutil.rmtree(ROOTFS / "data/adb/enreztweak/cache", ignore_errors=True)
     run(MOD / "bin/et-daemon.sh", "once")
-    eq("game cap 100", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1800000")
-    eq("game governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "performance")
+    eq("demand cap 100", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1800000")
+    eq("demand governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "performance")
+    eq("demand state", read("data/adb/enreztweak/state/effective.state"), "demand")
 
-    (MOCK / "foreground").write_text("com.example.app\n")
+    w("proc/loadavg", "0.10 0.10 0.10 1/100 1234")
+    run(MOD / "bin/et-daemon.sh", "once")
+    eq("demand hold prevents bounce", read("data/adb/enreztweak/state/effective.state"), "demand")
+
+    cfg = ROOTFS / "data/adb/enreztweak/config.conf"
+    cfg.write_text(cfg.read_text().replace("DEMAND_HOLD_SEC=20", "DEMAND_HOLD_SEC=0"))
+    (ROOTFS / "data/adb/enreztweak/demand.hold").unlink(missing_ok=True)
+    for _ in range(4):
+        run(MOD / "bin/et-daemon.sh", "once")
+    eq("normal cap 85", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "1500000")
+    eq("normal state", read("data/adb/enreztweak/state/effective.state"), "normal")
+
     w("sys/class/leds/lcd-backlight/brightness", "0")
-    shutil.rmtree(ROOTFS / "data/adb/enreztweak/cache", ignore_errors=True)
     run(MOD / "bin/et-daemon.sh", "once")
     eq("idle cap 40", read("sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"), "800000")
     eq("idle governor", read("sys/devices/system/cpu/cpufreq/policy0/scaling_governor"), "powersave")
+
+
+def test_update() -> None:
+    print("\nModule update")
+    make_root(); make_mock()
+    p = run_et("update", "check")
+    contains("update available", p.stdout, "Update available: 9.9.9")
+    p = run_et("update", "download")
+    out = p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ""
+    check("update downloaded", bool(out) and Path(out).exists(), out)
+    p = run_et("update", "install")
+    contains("update install fallback", p.stdout, "Could not install automatically")
+    run_et("update", "auto", "off")
+    eq("update auto off", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE=")[1].split("\n")[0], "0")
+    run_et("update", "install-auto", "on")
+    eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
+    p = run_et("update", "status")
+    contains("update status", p.stdout, "installed=1.3.8")
+    p = run_et("api", "update", "check")
+    contains("api update ok", p.stdout, '"ok":true')
 
 
 def test_debloat() -> None:
@@ -388,6 +467,102 @@ def test_font() -> None:
     check("emoji removed", not emo.exists())
 
 
+def test_island() -> None:
+    print("\nIsland")
+    make_root(); make_mock()
+    p = run_et("island", "install", "enrez")
+    eq("island install rc", p.returncode, 0)
+    contains("island install output", p.stdout, "Built-in island installed")
+    p = run_et("island", "status")
+    contains("island status own", p.stdout, "own=yes")
+    contains("island status package", p.stdout, "com.enrez.island")
+    p = run_et("api", "status")
+    contains("island status json", p.stdout, '"island":"yes"')
+    p = run_et("island", "stop")
+    eq("island stop rc", p.returncode, 0)
+    p = run_et("island", "uninstall")
+    eq("island uninstall rc", p.returncode, 0)
+    p = run_et("island", "status")
+    contains("island status gone", p.stdout, "own=no")
+
+
+def test_display() -> None:
+    print("\nDisplay / OLED-like")
+    make_root(); make_mock()
+    p = run_et("display", "oled", "on")
+    eq("display oled on rc", p.returncode, 0)
+    contains("display oled on output", p.stdout, "OLED-like mode on")
+    eq("display state", read("data/adb/enreztweak/state/display.mode"), "oled")
+    check("display night mode", "ui_night_mode=2" in (MOCK / "settings.secure").read_text())
+    check("display animations", "animator_duration_scale=0.5" in (MOCK / "settings.global").read_text())
+    check("display refresh", "peak_refresh_rate=120" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "status")
+    contains("display status oled", p.stdout, "oled=on")
+    contains("display status refresh", p.stdout, "peak_refresh=120")
+    p = run_et("display", "brightness", "50")
+    eq("display brightness rc", p.returncode, 0)
+    check("display brightness value", "screen_brightness=127" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "oled", "off")
+    eq("display oled off rc", p.returncode, 0)
+    eq("display state off", read("data/adb/enreztweak/state/display.mode") if exists("data/adb/enreztweak/state/display.mode") else "off", "off")
+    check("display animations restored", "animator_duration_scale" not in (MOCK / "settings.global").read_text())
+    check("display refresh restored", "peak_refresh_rate" not in (MOCK / "settings.system").read_text())
+
+    p = run_et("display", "auto", "on")
+    eq("display auto on rc", p.returncode, 0)
+    contains("display auto output", p.stdout, "Auto display on")
+    eq("display auto state", read("data/adb/enreztweak/state/display.mode"), "auto")
+    check("display auto brightness", "screen_brightness_mode=1" in (MOCK / "settings.system").read_text())
+    check("display auto refresh", "peak_refresh_rate=120" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "status")
+    contains("display status auto", p.stdout, "auto=on")
+    p = run_et("display", "auto", "off")
+    eq("display auto off rc", p.returncode, 0)
+    eq("display auto off state", read("data/adb/enreztweak/state/display.mode") if exists("data/adb/enreztweak/state/display.mode") else "off", "off")
+    check("display auto brightness restored", "screen_brightness_mode" not in (MOCK / "settings.system").read_text())
+
+    p = subprocess.run(
+        ["sh", str(MOD / "bin/et-display.sh"), "custom"],
+        env=env(), input="\n\n\n\n\n\n", capture_output=True, text=True, timeout=60,
+    )
+    eq("display custom rc", p.returncode, 0)
+    contains("display custom output", p.stdout, "Custom display mode applied")
+    eq("display custom state", read("data/adb/enreztweak/state/display.mode"), "custom")
+    run_et("display", "restore")
+
+    p = run_et("display", "set", "peak", "90")
+    eq("display set peak rc", p.returncode, 0)
+    check("display set peak value", "peak_refresh_rate=90" in (MOCK / "settings.system").read_text())
+    eq("display set peak state", read("data/adb/enreztweak/state/display.mode"), "custom")
+    p = run_et("api", "display", "set", "brightness", "50")
+    contains("display api set brightness", p.stdout, '"ok":true')
+    check("display api brightness value", "screen_brightness=127" in (MOCK / "settings.system").read_text())
+    p = run_et("display", "color", "vivid")
+    eq("display color rc", p.returncode, 0)
+    check("display color vivid", "display_color_mode=1" in (MOCK / "settings.secure").read_text())
+    p = run_et("display", "temp", "3400")
+    eq("display temp rc", p.returncode, 0)
+    check("display temp value", "night_display_color_temperature=3400" in (MOCK / "settings.secure").read_text())
+    check("display temp night", "ui_night_mode=2" in (MOCK / "settings.secure").read_text())
+    p = run_et("display", "restore")
+    eq("display custom restore rc", p.returncode, 0)
+    check("display custom color restored", "display_color_mode" not in (MOCK / "settings.secure").read_text())
+    check("display custom peak restored", "peak_refresh_rate" not in (MOCK / "settings.system").read_text())
+
+    # OnePlus Nord CE 3 Lite profile
+    w("proc/device-tree/model", "SM6375")
+    p = run_et("api", "status")
+    contains("nord profile", p.stdout, '"device_profile":"oneplus-nord-ce3-lite"')
+    contains("nord panel", p.stdout, '"panel":"IPS LCD 120Hz"')
+    contains("nord refresh", p.stdout, '"refresh_max":120')
+    p = run_et("device")
+    contains("device name", p.stdout, "OnePlus Nord CE 3 Lite 5G")
+    contains("device panel", p.stdout, "IPS LCD")
+    p = run_et("api", "device-check")
+    contains("device check pass", p.stdout, "PASS profile=oneplus-nord-ce3-lite")
+    contains("device check summary", p.stdout, "summary:")
+
+
 def test_json() -> None:
     print("\nJSON / API")
     make_root(); make_mock()
@@ -408,8 +583,14 @@ def test_json() -> None:
         eq("status profile", data.get("profile"), "smart")
         check("status has clusters", isinstance(data.get("clusters"), list) and len(data["clusters"]) == 2)
         check("status has daemon flag", "daemon_running" in data)
+        eq("status display off", data.get("display"), "off")
     except Exception as e:
         check("status json parses", False, str(e))
+
+    run_et("display", "auto", "on")
+    p = run_et("status", "json")
+    data = json.loads(p.stdout)
+    eq("status display auto", data.get("display"), "auto")
 
     p = run_et("api", "profile", "smart")
     try:
@@ -446,6 +627,9 @@ def test_json() -> None:
 def test_iris() -> None:
     print("\nIris")
     make_root(); make_mock()
+    p = run(MOD / "bin/iris", "status")
+    contains("iris default deepseek", p.stdout, "provider=deepseek-local")
+    contains("iris default deepseek model", p.stdout, "model=deepseek-r1:1.5b")
     (ROOTFS / "data/adb/enreztweak").mkdir(parents=True, exist_ok=True)
     (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
         'IRIS_PROVIDER="custom"\n'
@@ -468,6 +652,55 @@ def test_iris() -> None:
     p = run(MOD / "bin/iris", "status")
     contains("iris status provider", p.stdout, "provider=custom")
     contains("iris status key", p.stdout, "api_key=set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="local"\n'
+        'IRIS_MODEL="grok"\n'
+        'IRIS_API_KEY=""\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "local hello")
+    contains("iris local grok answer", p.stdout, "Hei ä")
+    check("iris local rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris local provider", p.stdout, "provider=local")
+    contains("iris local no key", p.stdout, "api_key=not set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="deepseek-local"\n'
+        'IRIS_MODEL="deepseek-r1:1.5b"\n'
+        'IRIS_API_KEY=""\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "deepseek hello")
+    contains("iris deepseek local answer", p.stdout, "Hei ä")
+    check("iris deepseek local rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris deepseek local provider", p.stdout, "provider=deepseek-local")
+    contains("iris deepseek local model", p.stdout, "model=deepseek-r1:1.5b")
+    contains("iris deepseek local no key", p.stdout, "api_key=not set")
+
+    (ROOTFS / "data/adb/enreztweak/iris.conf").write_text(
+        'IRIS_PROVIDER="deepseek"\n'
+        'IRIS_MODEL="deepseek-chat"\n'
+        'IRIS_API_KEY="test"\n'
+        'IRIS_BASE_URL="http://mock-chat"\n'
+        'IRIS_SEARCH="ddg"\n'
+        'IRIS_MAX_HISTORY="4"\n'
+        'IRIS_SYSTEM="You are Iris."\n'
+    )
+    p = run(MOD / "bin/iris", "ask", "deepseek cloud hello")
+    contains("iris deepseek cloud answer", p.stdout, "Hei ä")
+    check("iris deepseek cloud rc", p.returncode == 0, p.stderr)
+    p = run(MOD / "bin/iris", "status")
+    contains("iris deepseek cloud provider", p.stdout, "provider=deepseek")
+    contains("iris deepseek cloud key", p.stdout, "api_key=set")
 
 
 def test_thermal() -> None:
@@ -527,12 +760,25 @@ def test_cgi() -> None:
     e["QUERY_STRING"] = "token=abc123&cmd=status&args="
     p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
     check("cgi rc", p.returncode == 0, p.stderr[:200])
-    body = p.stdout.split("\r\n\r\n", 1)[-1]
+    body = p.stdout.split("\n\n", 1)[-1]
     try:
         d = json.loads(body)
         check("cgi status json", d.get("ok") is True and d.get("soc") == "SM8550", body[:200])
     except Exception as exc:
         check("cgi status json", False, f"{exc!r} body={body[:200]}")
+
+    empty_mod = TMP / "empty-module"
+    (empty_mod / "bin").mkdir(parents=True, exist_ok=True)
+    e["MODDIR"] = str(empty_mod)
+    e["QUERY_STRING"] = "token=abc123&cmd=status&args="
+    p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
+    body = p.stdout.split("\n\n", 1)[-1]
+    try:
+        d = json.loads(body)
+        check("cgi empty response is json", d.get("ok") is False and "empty response" in d.get("message", ""), body[:200])
+    except Exception as exc:
+        check("cgi empty response is json", False, f"{exc!r} body={body[:200]}")
+    e["MODDIR"] = str(MOD)
 
     e["QUERY_STRING"] = "token=wrong&cmd=status&args="
     p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
@@ -554,8 +800,8 @@ def main() -> int:
     print(f"EnreZ Tweaks offline tests\nworkspace: {TMP}")
     setup_module()
     tests = [
-        test_cpu_profiles, test_gpu, test_daemon, test_debloat, test_ram,
-        test_battery, test_font, test_json, test_cgi, test_iris, test_thermal,
+        test_cpu_profiles, test_gpu, test_tweaks_cli, test_daemon, test_update, test_debloat, test_ram,
+        test_battery, test_font, test_island, test_display, test_json, test_cgi, test_iris, test_thermal,
         test_boot_guard, test_uninstall, test_selftest_and_report,
     ]
     for t in tests:

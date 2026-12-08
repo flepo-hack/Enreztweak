@@ -13,6 +13,8 @@ ET_DEB_CATALOGS="${MODDIR}/config"
 ET_DEB_INSTALLED="${ET_CACHE}/deb.installed"
 ET_DEB_DISABLED="${ET_CACHE}/deb.disabled"
 ET_DEB_AT="${ET_CACHE}/deb.at"
+ET_DEB_STATUS="${ET_CACHE}/deb.status"
+ET_DEB_STATUS_AT="${ET_CACHE}/deb.status.at"
 
 et_deb_log() {
     et_mkdirs
@@ -66,7 +68,7 @@ et_deb_cache_ok() {
 }
 
 et_deb_invalidate() {
-    rm -f "$ET_DEB_AT" 2>/dev/null || true
+    rm -f "$ET_DEB_AT" "$ET_DEB_STATUS" "$ET_DEB_STATUS_AT" 2>/dev/null || true
 }
 
 et_deb_installed() {
@@ -296,6 +298,13 @@ et_deb_bgstop() {
 }
 
 et_deb_status() {
+    _now=$(date +%s 2>/dev/null || printf '0')
+    _at=$(cat "$ET_DEB_STATUS_AT" 2>/dev/null || printf '0')
+    if [ -r "$ET_DEB_STATUS" ] && et_is_number "${_now:-}" && et_is_number "${_at:-}" &&
+        [ $((_now - _at)) -le 300 ]; then
+        cat "$ET_DEB_STATUS"
+        return 0
+    fi
     _installed=0
     _disabled=0
     _catalog=0
@@ -304,8 +313,13 @@ et_deb_status() {
         if et_deb_installed "$_p"; then _installed=$((_installed + 1)); fi
         if et_deb_disabled "$_p"; then _disabled=$((_disabled + 1)); fi
     done
-    printf 'catalog=%s installed=%s disabled=%s\n' "$_catalog" "$_installed" "$_disabled"
-    printf 'log=%s\n' "$ET_DEB_LOG"
+    et_mkdirs
+    printf 'catalog=%s installed=%s disabled=%s\nlog=%s\n' \
+        "$_catalog" "$_installed" "$_disabled" "$ET_DEB_LOG" >"$ET_DEB_STATUS.tmp" 2>/dev/null || true
+    mv "$ET_DEB_STATUS.tmp" "$ET_DEB_STATUS" 2>/dev/null || true
+    printf '%s\n' "${_now:-0}" >"$ET_DEB_STATUS_AT" 2>/dev/null || true
+    cat "$ET_DEB_STATUS" 2>/dev/null || printf 'catalog=%s installed=%s disabled=%s\nlog=%s\n' \
+        "$_catalog" "$_installed" "$_disabled" "$ET_DEB_LOG"
 }
 
 et_deb_search() {

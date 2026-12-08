@@ -10,7 +10,37 @@ _BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
 ET_PID="${ET_DATA}/daemon.pid"
 ET_STOP="${ET_DATA}/stop"
 ET_THERMAL_HOLD="${ET_DATA}/thermal_hold"
-ET_INTERVAL=${ET_INTERVAL:-5}
+ET_DEMAND_HITS="${ET_DATA}/demand.hits"
+ET_DEMAND_HOLD="${ET_DATA}/demand.hold"
+ET_INTERVAL=${ET_INTERVAL:-2}
+
+et_daemon_demand() {
+    [ "${DEMAND_DETECT:-1}" = "1" ] || return 1
+    _busy=$(et_cpu_busy_pct 2>/dev/null || et_load_pct)
+    _load=$(et_load_pct)
+    _metric=$_busy
+    [ "${_load:-0}" -gt "$_metric" ] && _metric=$_load
+    _hits=$(cat "$ET_DEMAND_HITS" 2>/dev/null || printf '0')
+    case "$_hits" in ''|*[!0-9]*) _hits=0 ;; esac
+    _now=$(date +%s 2>/dev/null || printf '0')
+    case "$_now" in ''|*[!0-9]*) _now=0 ;; esac
+    _hold=$(cat "$ET_DEMAND_HOLD" 2>/dev/null || printf '0')
+    case "$_hold" in ''|*[!0-9]*) _hold=0 ;; esac
+    _max=${DEMAND_HITS:-3}
+    if [ "$_metric" -ge "${DEMAND_LOAD_PCT:-75}" ]; then
+        # Jump to 100% on the first demanding sample, then keep it for a
+        # cooldown so the cap does not bounce between 85% and 100%.
+        _hits=$_max
+        printf '%s\n' "$((_now + ${DEMAND_HOLD_SEC:-20}))" >"$ET_DEMAND_HOLD" 2>/dev/null || true
+    elif [ "$_metric" -le "${DEMAND_EXIT_PCT:-45}" ]; then
+        if [ "$_now" -ge "$_hold" ]; then
+            _hits=$((_hits - 1))
+            [ "$_hits" -lt 0 ] && _hits=0
+        fi
+    fi
+    printf '%s\n' "$_hits" >"$ET_DEMAND_HITS" 2>/dev/null || true
+    [ "$_hits" -ge "$_max" ]
+}
 
 et_daemon_state() {
     et_config_load
@@ -18,8 +48,13 @@ et_daemon_state() {
         printf 'idle'
         return
     fi
+    if et_daemon_demand; then
+        printf 'demand'
+        return
+    fi
     _fg=$(et_foreground_package)
-    if [ "${GAME_DETECT}" = "1" ] && [ -n "$_fg" ] && et_is_game "$_fg"; then
+    # Optional explicit game list. Demand detection above is the default.
+    if [ "${GAME_DETECT:-0}" = "1" ] && [ -n "$_fg" ] && et_is_game "$_fg"; then
         printf 'game'
         return
     fi
@@ -150,6 +185,7 @@ et_daemon_loop() {
             et_state_set "effective.profile" "$PROFILE"
             et_state_set "effective.state" "$_state"
             et_state_set "effective.cap" "$_cap"
+            et_write_public_status
         fi
 
         sleep "$ET_INTERVAL"

@@ -68,7 +68,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: sh tools/build.sh
+      - name: Prepare release assets
+        run: |
+          cp dist/EnreZ-Tweaks-*.zip dist/EnreZ-Tweaks.zip
+          cp update.json dist/update.json
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/EnreZ-Tweaks-*.zip dist/EnreZ-Tweaks.zip dist/SHA256SUMS dist/update.json --generate-notes

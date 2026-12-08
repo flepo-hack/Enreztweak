@@ -10,14 +10,53 @@
   const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 
   function parseJSON(out) {
-    const text = String(out || '').trim();
-    if (!text) return null;
-    const lines = text.split('\n').filter(Boolean);
+    const base = String(out || '').replace(/\r/g, '').trim();
+    if (!base) return null;
+    const variants = [
+      base,
+      base.replace(/\n/g, ' '),
+      base.replace(/[\n\t]/g, ' '),
+      base.replace(/[\u0000-\u001F\u007F]/g, ' '),
+    ];
+    for (const text of variants) {
+      for (let start = 0; start < text.length; start++) {
+        const open = text[start];
+        if (open !== '{' && open !== '[') continue;
+        const close = open === '{' ? '}' : ']';
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        for (let i = start; i < text.length; i++) {
+          const ch = text[i];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === '\\') escaped = true;
+            else if (ch === '"') inString = false;
+            continue;
+          }
+          if (ch === '"') { inString = true; continue; }
+          if (ch === open) depth++;
+          else if (ch === close) {
+            depth--;
+            if (depth === 0) {
+              try {
+                const parsed = JSON.parse(text.slice(start, i + 1));
+                if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, 'ok')) return parsed;
+              } catch (e) { /* try next start */ }
+              break;
+            }
+          }
+        }
+      }
+    }
+    const lines = base.split('\n').filter(Boolean);
     for (let i = lines.length - 1; i >= 0; i--) {
       try { return JSON.parse(lines[i]); } catch (e) { /* keep looking */ }
     }
     return null;
   }
+
+  const JNI_BRIDGE_ERROR = 'Failed to connect to the JNI bridge. Open the module from KernelSU/WebUI X, or use Magisk Action -> WebUI.';
 
   async function bridge(cmd, ...args) {
     if (window.ksu && typeof window.ksu.exec === 'function') {
@@ -26,22 +65,33 @@
         const r = await window.ksu.exec(line);
         const out = typeof r === 'string' ? r : (r && (r.stdout || r.output)) || '';
         const j = parseJSON(out);
-        return j || { ok: false, message: out || 'empty response' };
+        return j || { ok: false, message: out || 'Failed to connect to the JNI bridge: empty response' };
       } catch (e) {
-        return { ok: false, message: String(e) };
+        return { ok: false, message: 'Failed to connect to the JNI bridge: ' + String(e) };
       }
     }
     if (!TOKEN) {
-      return { ok: false, message: 'No WebUI token. Open this page from the module Action button.' };
+      return { ok: false, message: JNI_BRIDGE_ERROR };
     }
     const q = new URLSearchParams({ token: TOKEN, cmd, args: args.join('\x1f') });
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 120000);
     try {
-      const r = await fetch('/cgi-bin/api?' + q.toString(), { method: 'POST', signal: ctl.signal, cache: 'no-store' });
-      return await r.json();
+      const r = await fetch('/cgi-bin/api?' + q.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: ctl.signal,
+        cache: 'no-store',
+      });
+      const text = (await r.text()).trim();
+      if (!text) {
+        return { ok: false, message: `Empty response from the WebUI bridge (HTTP ${r.status}).` };
+      }
+      const parsed = parseJSON(text);
+      if (parsed) return parsed;
+      return { ok: false, message: `Invalid JSON from the WebUI bridge (HTTP ${r.status}): ${text.slice(0, 300)}` };
     } catch (e) {
-      return { ok: false, message: 'bridge: ' + e.message };
+      return { ok: false, message: 'Failed to connect to the WebUI bridge: ' + e.message };
     } finally {
       clearTimeout(timer);
     }
@@ -54,30 +104,64 @@
     return n + ' KB';
   }
 
-  function toast(message, kind = '') {
+  function toast(message, kind = '', ms = 3600) {
     const el = $('#toast');
     el.textContent = message;
     el.className = 'toast ' + kind;
     el.hidden = false;
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => { el.hidden = true; }, 3600);
+    if (ms > 0) toast._t = setTimeout(() => { el.hidden = true; }, ms);
   }
 
   function setBusy(on) {
     state.busy = on;
     document.body.style.cursor = on ? 'progress' : '';
+    document.body.classList.toggle('busy', on);
+    $$('button').forEach((b) => { b.disabled = on; });
+  }
+
+  function actionLabel(cmd, args) {
+    const labels = {
+      optimize: 'Optimize now', 'ram-free': 'Free RAM', 'ram-trim': 'Trim storage',
+      'ram-zram': 'ZRAM', 'ram-status': 'RAM details', profile: 'Profile',
+      custom: 'Custom caps', 'gpu-mode': 'GPU cap', 'gpu-custom': 'GPU cap',
+      demand: 'Demand boost', 'ram-profile': 'RAM profile', 'battery-profile': 'Battery profile',
+      'thermal-relax': 'Thermal relax', 'deb-safe': 'Debloat safe', 'deb-selected': 'Debloat selected',
+      'deb-restore': 'Debloat restore', 'deb-bgstop': 'Stop background', 'update': 'Update',
+      'font-inter': 'Inter font', 'font-restore': 'Remove font', 'emoji-twemoji': 'Twemoji',
+      'emoji-off': 'Remove emoji', 'island-install': 'Island install', 'island-open': 'Island open',
+      'island-stop': 'Island stop', 'island-uninstall': 'Island uninstall', 'iris-ask': 'Iris',
+      'display': 'Display', 'vulkan': 'Vulkan', 'thermal': 'Thermal guard', 'autoswitch': 'Auto switch',
+    };
+    return labels[cmd] || cmd + (args && args.length ? ' ' + args.join(' ') : '');
+  }
+
+  function recordAction(label, r) {
+    const el = $('#last-action');
+    const when = $('#updated');
+    const message = (r && (r.message || r.report)) || (r && r.ok ? 'Done' : 'No response');
+    if (el) {
+      el.textContent = `${label}: ${String(message).split('\n')[0]}`;
+      el.className = 'note last-action';
+    }
+    if (when) when.textContent = new Date().toLocaleTimeString();
   }
 
   async function run(cmd, ...args) {
-    if (state.busy) return { ok: false, message: 'busy' };
+    if (state.busy) return { ok: false, message: 'Another action is still running' };
+    const label = actionLabel(cmd, args);
     setBusy(true);
-    const r = await bridge(cmd, ...args);
-    setBusy(false);
-    if (r && r.ok) {
-      toast(r.message ? String(r.message).split('\n')[0] : 'Done', 'good');
-    } else {
-      toast((r && r.message) || 'Action failed', 'bad');
+    toast(`Running ${label}…`, 'info', 0);
+    let r;
+    try {
+      r = await bridge(cmd, ...args);
+    } finally {
+      setBusy(false);
     }
+    const ok = !!(r && r.ok);
+    const first = (r && (r.message || r.report)) ? String(r.message || r.report).split('\n')[0] : (ok ? 'Done' : 'Action failed');
+    toast(`${label}: ${first}`, ok ? 'good' : 'bad', 6000);
+    recordAction(label, r);
     await refresh();
     return r;
   }
@@ -132,22 +216,31 @@
         ['Font', s.font],
         ['Emoji', s.emoji],
         ['Dynamic Island', s.island],
+        ['Screen mode', s.display || 'off'],
         ['Debloat', s.debloat],
         ['Battery', `${s.battery}% · ${s.temp}°C`],
       ] : [['Status', (s && s.message) || 'unavailable']];
-      live.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHTML(String(v))}</dd>`).join('');
+      const liveSig = JSON.stringify(rows);
+      if (live._sig !== liveSig) {
+        live.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHTML(String(v))}</dd>`).join('');
+        live._sig = liveSig;
+      }
     }
 
     const clusters = $('#clusters');
     if (clusters) {
       const list = (ok && Array.isArray(s.clusters)) ? s.clusters : [];
-      clusters.innerHTML = list.length ? list.map((c) => {
-        const pct = c.max > 0 ? Math.min(100, Math.round((c.cur / c.max) * 100)) : 0;
-        const mhz = (n) => Math.round(Number(n) / 1000);
-        return `<div class="cluster"><b>${escapeHTML(c.name)}</b>` +
-          `<span class="bar"><i style="width:${pct}%"></i></span>` +
-          `<span class="num">${mhz(c.cur)}/${mhz(c.max)} MHz</span></div>`;
-      }).join('') : '<span class="hint">no cpufreq nodes found</span>';
+      const clusterSig = JSON.stringify(list);
+      if (clusters._sig !== clusterSig) {
+        clusters.innerHTML = list.length ? list.map((c) => {
+          const pct = c.max > 0 ? Math.min(100, Math.round((c.cur / c.max) * 100)) : 0;
+          const mhz = (n) => Math.round(Number(n) / 1000);
+          return `<div class="cluster"><b>${escapeHTML(c.name)}</b>` +
+            `<span class="bar"><i style="width:${pct}%"></i></span>` +
+            `<span class="num">${mhz(c.cur)}/${mhz(c.max)} MHz</span></div>`;
+        }).join('') : '<span class="hint">no cpufreq nodes found</span>';
+        clusters._sig = clusterSig;
+      }
     }
 
     if (ok) {
@@ -168,6 +261,13 @@
       $('#font-state').textContent = s.font || 'none';
       $('#emoji-state').textContent = s.emoji || 'none';
       $('#island-state').textContent = s.island || 'no';
+      $('#display-state').textContent = s.display || 'off';
+      const demand = $('#sw-demand'); if (demand) demand.checked = s.demand !== false;
+      const relax = $('#sw-thermal-relax'); if (relax) relax.checked = !!s.thermal_relax;
+      const rp = $('#ram-profile'); if (rp && s.ram_profile) rp.value = s.ram_profile;
+      const bp = $('#battery-profile'); if (bp && s.battery_profile) bp.value = s.battery_profile;
+      const ua = $('#sw-update-auto'); if (ua && typeof s.update_auto !== 'undefined') ua.checked = !!s.update_auto;
+      const ui = $('#sw-update-install'); if (ui && typeof s.update_install_auto !== 'undefined') ui.checked = !!s.update_install_auto;
     }
   }
 
@@ -177,7 +277,13 @@
 
   async function refresh() {
     const s = await bridge('status');
+    if (!s || s.ok === false || !s.version || !s.soc) {
+      renderStatus({ ok: false, message: (s && s.message) || 'Unexpected status payload from the WebUI bridge.' });
+      return;
+    }
     renderStatus(s);
+    const when = $('#updated');
+    if (when) when.textContent = 'updated ' + new Date().toLocaleTimeString();
   }
 
   async function loadDebloat() {
@@ -228,11 +334,20 @@
     switch (action) {
       case 'ram-free': return run('ram-free');
       case 'ram-trim': return run('ram-trim');
+      case 'ram-zram': return run('ram-zram');
       case 'ram-status': {
         const r = await bridge('ram-status');
         $('#ram-detail').textContent = (r && (r.message || r.report)) || '—';
         return r;
       }
+      case 'optimize': return run('optimize');
+      case 'gpu-custom': {
+        const v = Number($('#gpu-custom').value);
+        if (!Number.isInteger(v) || v < 10 || v > 100) { toast('GPU cap must be 10-100%', 'bad'); return; }
+        return run('gpu-mode', String(v));
+      }
+      case 'update-check': { const r = await run('update', 'check'); showTab('report'); return r; }
+      case 'update-install': return run('update', 'install');
       case 'report': await loadReport(); showTab('report'); return;
       case 'log': await loadLog(); showTab('report'); return;
       case 'panic': {
@@ -285,12 +400,32 @@
         return run('emoji', 'custom', p);
       }
       case 'island-install': {
-        if (!await confirmAction('Install Dynamic Island', 'Download and install SmartIsland from its official GitHub release? About 10 MB.')) return;
-        return run('island', 'smartisland');
+        if (!await confirmAction('Install EnreZ Island', 'Install the bundled EnreZ Island overlay? No download, no network.')) return;
+        return run('island', 'enrez');
       }
       case 'island-open': return run('island-open');
+      case 'island-stop': return run('island-stop');
+      case 'oled-on': return run('display', 'oled', 'on');
+      case 'oled-off': return run('display', 'oled', 'off');
+      case 'auto-on': return run('display', 'auto', 'on');
+      case 'auto-off': return run('display', 'auto', 'off');
+      case 'brightness-apply': {
+        const v = ($('#brightness-pct').value || '').trim();
+        if (!v) { toast('Type 0-100 first', 'bad'); return; }
+        return run('display', 'set', 'brightness', v);
+      }
+      case 'display-status': {
+        const r = await bridge('display', 'status');
+        $('#display-detail').textContent = (r && (r.message || r.report)) || '—';
+        return r;
+      }
+      case 'device-check': {
+        const r = await bridge('device-check');
+        $('#device-check').textContent = (r && (r.message || r.report)) || '—';
+        return r;
+      }
       case 'island-uninstall': {
-        if (!await confirmAction('Uninstall Dynamic Island', 'Remove SmartIsland? Your other apps are not touched.')) return;
+        if (!await confirmAction('Uninstall EnreZ Island', 'Remove the bundled island app and its overlay permission? Your other apps are not touched.')) return;
         return run('island-uninstall');
       }
       case 'iris-ask': {
@@ -316,7 +451,8 @@
       if (r && r.ok) {
         const note = name === 'performance' ? 'Full power. Watch the temperature.' :
           name === 'battery' ? 'Capped for battery life.' : 'Smart switching is active.';
-        toast(note, 'good');
+        const detail = String(r.message || '').split('\n')[0];
+        toast(detail ? `${note} ${detail}` : note, 'good', 6000);
       }
       return;
     }
@@ -336,6 +472,15 @@
     const t = e.target;
     if (t.id === 'sw-auto') return run('autoswitch', t.checked ? 'on' : 'off');
     if (t.id === 'sw-thermal') return run('thermal', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-demand') return run('demand', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-thermal-relax') {
+      if (t.checked && !await confirmAction('Thermal relax', 'This raises the module backoff to 85°C and emergency to 92°C. Vendor thermal trips are not changed. Continue?')) { t.checked = false; return; }
+      return run('thermal-relax', t.checked ? 'on' : 'off');
+    }
+    if (t.id === 'ram-profile') return run('ram-profile', t.value);
+    if (t.id === 'battery-profile') return run('battery-profile', t.value);
+    if (t.id === 'sw-update-auto') return run('update', 'auto', t.checked ? 'on' : 'off');
+    if (t.id === 'sw-update-install') return run('update', 'install-auto', t.checked ? 'on' : 'off');
     if (t.id === 'sw-vulkan') {
       if (t.checked && !await confirmAction('Vulkan UI', 'Experimental. If the UI breaks, reboot and hold Volume Down for Safe Mode, or run et vulkan off.')) {
         t.checked = false; return;
@@ -343,6 +488,10 @@
       return run('vulkan', t.checked ? 'on' : 'off');
     }
     if (t.id === 'gpu-mode') return run('gpu-mode', t.value);
+    if (t.id === 'refresh-mode') return run('display', 'refresh', t.value);
+    if (t.id === 'color-mode') return run('display', 'color', t.value);
+    if (t.id === 'night-mode') return run('display', 'night', t.value);
+    if (t.id === 'temp-mode') return run('display', 'temp', t.value);
   });
 
   document.addEventListener('input', (e) => {
@@ -353,7 +502,8 @@
   });
 
   const initial = (location.hash || '#home').slice(1);
-  showTab(['home', 'tune', 'ram', 'debloat', 'look', 'iris', 'report'].includes(initial) ? initial : 'home');
+  showTab(['home', 'tune', 'ram', 'debloat', 'look', 'iris', 'advanced', 'report'].includes(initial) ? initial : 'home');
   refresh();
-  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 8000);
+  setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.busy) refresh(); });
 })();

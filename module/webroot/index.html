@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>EnreZ Tweaks</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -32,11 +33,12 @@
         <div class="card-head"><h2>Profile</h2><span class="hint" id="effective">—</span></div>
         <div class="profiles" id="profiles">
           <button class="profile" data-profile="performance"><b>Performance</b><small>full power</small></button>
-          <button class="profile" data-profile="smart"><b>Smart</b><small>idle saves · apps 70% · game 100%</small></button>
-          <button class="profile" data-profile="balanced"><b>Balanced</b><small>idle saves · game 90%</small></button>
+          <button class="profile" data-profile="smart"><b>Smart</b><small>idle saves · apps 85% · game 100%</small></button>
+          <button class="profile" data-profile="balanced"><b>Balanced</b><small>idle saves · apps 70% · game 100%</small></button>
           <button class="profile" data-profile="battery"><b>Battery</b><small>cap 50%</small></button>
           <button class="profile" data-profile="gaming"><b>Gaming</b><small>game 100%</small></button>
         </div>
+        <p class="note">Smart is the recommended default: it saves power at idle, keeps normal apps at 85%, and boosts to 100% only for demanding work. Performance is hotter; Battery is the coolest.</p>
       </div>
 
       <div class="card">
@@ -44,9 +46,15 @@
         <div class="grid2">
           <button class="action" data-action="ram-free"><span class="ico">◐</span><b>Free RAM</b><small>kill cached apps</small></button>
           <button class="action" data-action="ram-trim"><span class="ico">✦</span><b>Trim storage</b><small>fstrim</small></button>
+          <button class="action" data-action="optimize"><span class="ico">⚡</span><b>Optimize now</b><small>Smart + auto</small></button>
           <button class="action" data-action="report"><span class="ico">⌁</span><b>Report</b><small>compatibility</small></button>
           <button class="action danger" data-action="panic"><span class="ico">!</span><b>Panic restore</b><small>stock values</small></button>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Last action</h2><span class="hint" id="updated">not run yet</span></div>
+        <p id="last-action" class="note">No action yet. Tap <strong>Optimize now</strong> for a safe starting point.</p>
       </div>
 
       <div class="card">
@@ -92,7 +100,51 @@
           <option value="70">Cap 70%</option>
           <option value="90">Cap 90%</option>
         </select>
-        <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <code>et vulkan off</code>, or hold Volume Down during boot for Magisk Safe Mode.</p>
+        <p class="note">Vulkan is not guaranteed by the kernel. If the UI misbehaves after a reboot, open the terminal and run <strong>Action → 17) Tweaks &amp; status → 4) Vulkan off</strong>, or hold Volume Down during boot for Magisk Safe Mode.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Display modes</h2><span class="hint" id="display-state">—</span></div>
+        <p class="note">OLED-like, auto and custom modes: dark UI, night light, colour, temperature, peak/min Hz, animations and brightness. Auto adapts; every value is reversible. On an IPS LCD this is comfort and battery, not true OLED black.</p>
+        <div class="row">
+          <button class="btn primary" data-action="oled-on">OLED on</button>
+          <button class="btn" data-action="oled-off">OLED off</button>
+          <button class="btn" data-action="auto-on">Auto on</button>
+          <button class="btn" data-action="auto-off">Auto off</button>
+          <button class="btn" data-action="display-status">Status</button>
+        </div>
+        <label class="switch-row"><span>Refresh rate<small>peak / minimum</small></span>
+          <select id="refresh-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="60">60 Hz</option>
+            <option value="90">90 Hz</option>
+            <option value="120">120 Hz</option>
+          </select></label>
+        <label class="switch-row"><span>Colour<small>vendor-dependent</small></span>
+          <select id="color-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="vivid">Vivid</option>
+            <option value="natural">Natural</option>
+            <option value="srgb">sRGB</option>
+          </select></label>
+        <label class="switch-row"><span>Night light<small>warm / cool / auto</small></span>
+          <select id="night-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select></label>
+        <label class="switch-row"><span>Night temperature<small>2200-6500 K</small></span>
+          <select id="temp-mode" class="select">
+            <option value="auto">Auto</option>
+            <option value="3400">Warm 3400 K</option>
+            <option value="5000">Cool 5000 K</option>
+          </select></label>
+        <div class="row">
+          <input class="search" id="brightness-pct" type="number" min="0" max="100" placeholder="Brightness 0-100">
+          <button class="btn" data-action="brightness-apply">Set</button>
+        </div>
+        <p class="note">Custom wizard is in the terminal: <code>et display custom</code>. Every value is saved; <code>et display restore</code> reverts all.</p>
+        <pre id="display-detail" class="pre"></pre>
       </div>
     </section>
 
@@ -104,6 +156,7 @@
         <div class="row">
           <button class="btn primary" data-action="ram-free">Free now</button>
           <button class="btn" data-action="ram-trim">Trim</button>
+          <button class="btn" data-action="ram-zram">ZRAM</button>
           <button class="btn" data-action="ram-status">Details</button>
         </div>
         <pre id="ram-detail" class="pre"></pre>
@@ -144,7 +197,7 @@
 
       <div class="card">
         <div class="card-head"><h2>Emoji</h2><span class="hint" id="emoji-state">—</span></div>
-        <p class="note">Twemoji is open (CC-BY 4.0). Apple Color Emoji is proprietary and uses the sbix format, which Android cannot render. The backend accepts an Android-compatible file you supply.</p>
+        <p class="note">Twemoji is open (CC-BY 4.0). Apple Color Emoji is proprietary and uses sbix. Convert a file you own with <code>tools/convert-apple-emoji.sh</code>, then apply the Android TTF.</p>
         <div class="row">
           <button class="btn primary" data-action="emoji-twemoji">Apply Twemoji</button>
           <button class="btn" data-action="emoji-off">Remove</button>
@@ -155,10 +208,11 @@
 
       <div class="card">
         <div class="card-head"><h2>Dynamic Island</h2><span class="hint" id="island-state">—</span></div>
-        <p class="note">Installs SmartIsland (GPL-3.0) from its official GitHub release and grants overlay, notification-listener and battery permissions. The APK is not bundled.</p>
+        <p class="note">Built-in EnreZ Island: an Apple-like black pill with camera dot, spring expansion, notification and music progress, charging and live profile/temperature. Independent Android code, no download, no network. Long-press to hide for 5 minutes.</p>
         <div class="row">
           <button class="btn primary" data-action="island-install">Install / repair</button>
           <button class="btn" data-action="island-open">Open</button>
+          <button class="btn" data-action="island-stop">Stop</button>
           <button class="btn danger" data-action="island-uninstall">Uninstall</button>
         </div>
       </div>
@@ -167,7 +221,7 @@
     <section class="view" data-view="iris" hidden>
       <div class="card">
         <div class="card-head"><h2>Iris AI</h2><span class="hint" id="iris-state">—</span></div>
-        <p class="note">Iris runs only when you ask. No background process, no wake lock. Configure a provider once in a terminal: <code>su -c /data/adb/enreztweak/iris setup</code>. Local Ollama is unlimited; cloud providers have their own quota.</p>
+        <p class="note">Iris runs only when you ask. No background process, no wake lock. Default is DeepSeek locally through Ollama: <code>ollama pull deepseek-r1:1.5b</code>, then <code>ollama serve</code>. No key, no token quota. Cloud DeepSeek needs your key. Configure from <strong>Magisk → EnreZ Tweaks → Action → 11) Iris AI → Setup</strong>, or tap <strong>Iris</strong> in the island.</p>
         <textarea id="iris-q" class="search" rows="3" placeholder="Ask Iris something…"></textarea>
         <button class="btn primary wide" data-action="iris-ask">Ask</button>
         <pre id="iris-a" class="pre"></pre>
@@ -175,10 +229,66 @@
       <div class="card">
         <div class="card-head"><h2>Providers</h2></div>
         <dl class="kv">
-          <dt>OpenRouter</dt><dd>free models, one key</dd>
-          <dt>OpenAI / Groq</dt><dd>your key, fast</dd>
+          <dt>DeepSeek local</dt><dd>Ollama, no key, unlimited, default</dd>
+          <dt>DeepSeek API</dt><dd>your key, cloud</dd>
+          <dt>Ollama</dt><dd>any local model, no key</dd>
+          <dt>OpenRouter / OpenAI / Groq</dt><dd>your key</dd>
+          <dt>Grok / xAI</dt><dd>your key, cloud</dd>
           <dt>Gemini</dt><dd>your key</dd>
-          <dt>Ollama</dt><dd>local, no key, unlimited</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="view" data-view="advanced" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Advanced tweaks</h2><span class="hint">optional</span></div>
+        <p class="note">These are the extra controls that were previously terminal-only. Defaults are safe. Changes apply immediately where the device supports them.</p>
+        <label class="switch-row"><span>Demand boost<small>100% while CPU load stays high</small></span>
+          <input type="checkbox" id="sw-demand"><i></i></label>
+        <label class="switch-row"><span>Thermal relax<small>85°C backoff; vendor trips untouched</small></span>
+          <input type="checkbox" id="sw-thermal-relax"><i></i></label>
+        <label class="switch-row"><span>RAM profile<small>auto follows the active profile</small></span>
+          <select id="ram-profile" class="select">
+            <option value="auto">Auto</option>
+            <option value="performance">Performance</option>
+            <option value="balanced">Balanced</option>
+            <option value="battery">Battery</option>
+          </select></label>
+        <label class="switch-row"><span>Battery profile<small>auto / aggressive / balanced / off</small></span>
+          <select id="battery-profile" class="select">
+            <option value="auto">Auto</option>
+            <option value="aggressive">Aggressive</option>
+            <option value="balanced">Balanced</option>
+            <option value="off">Off</option>
+          </select></label>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Custom GPU cap</h2></div>
+        <p class="note">10–100% of the GPU kernel maximum. Leave on Auto unless you are testing a specific game.</p>
+        <div class="row">
+          <input class="search" id="gpu-custom" type="number" min="10" max="100" placeholder="10-100">
+          <button class="btn primary" data-action="gpu-custom">Apply</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Updates</h2></div>
+        <label class="switch-row"><span>Daily update check<small>reads GitHub release metadata</small></span>
+          <input type="checkbox" id="sw-update-auto"><i></i></label>
+        <label class="switch-row"><span>Install updates automatically<small>opt-in; verifies SHA-256</small></span>
+          <input type="checkbox" id="sw-update-install"><i></i></label>
+        <p class="note">Manual controls are in the Report tab. Auto-install only runs after a successful checksum check.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>What to use</h2></div>
+        <dl class="kv">
+          <dt>Smart</dt><dd>best default: saves idle power, 85% apps, 100% on demand</dd>
+          <dt>Demand boost</dt><dd>temporary 100% boost with a 20 s hold and no rapid bouncing</dd>
+          <dt>Thermal relax</dt><dd>only raises this module's backoff; the vendor thermal driver still wins</dd>
+          <dt>RAM / Battery profile</dt><dd>override the automatic kernel and battery tuning</dd>
+          <dt>Vulkan</dt><dd>experimental; reboot required and may break the UI on some ROMs</dd>
         </dl>
       </div>
     </section>
@@ -187,6 +297,20 @@
       <div class="card">
         <div class="card-head"><h2>Compatibility report</h2><button class="btn small" data-action="report">Refresh</button></div>
         <pre id="report" class="pre tall">—</pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Module update</h2></div>
+        <div class="row">
+          <button class="btn primary" data-action="update-check">Check for updates</button>
+          <button class="btn" data-action="update-install">Download and install</button>
+        </div>
+        <p class="note">Updates use the GitHub release metadata. Auto-check runs once a day on boot. Auto-install is opt-in in the Action menu.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Device check</h2><button class="btn small" data-action="device-check">Run</button></div>
+        <p class="note">Checks root, device profile, CPU/GPU nodes, battery/thermal, island overlay and listener. Run it on the phone after install.</p>
+        <pre id="device-check" class="pre tall">—</pre>
       </div>
       <div class="card">
         <div class="card-head"><h2>Log</h2><button class="btn small" data-action="log">Refresh</button></div>
@@ -203,6 +327,7 @@
     <button class="tab" data-tab="debloat"><span>▤</span>Debloat</button>
     <button class="tab" data-tab="look"><span>✦</span>Look</button>
     <button class="tab" data-tab="iris"><span>✳</span>Iris</button>
+    <button class="tab" data-tab="advanced"><span>⋯</span>More</button>
   </nav>
 </div>
 

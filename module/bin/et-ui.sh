@@ -42,8 +42,8 @@ et_ui_main() {
         et_ui_clear
         et_ui_header
         printf '  1) Performance   full power (max CPU/GPU)\n'
-        printf '  2) Smart         idle saves, apps 70%%, game 100%%  %s(recommended)%s\n' "$C_GRN" "$C_R"
-        printf '  3) Balanced      idle saves, apps 70%%, game 90%%\n'
+        printf '  2) Smart         idle saves, apps 85%%, game 100%%  %s(recommended)%s\n' "$C_GRN" "$C_R"
+        printf '  3) Balanced      idle saves, apps 70%%, game 100%%\n'
         printf '  4) Battery       cap 50%%, powersave\n'
         printf '  5) Gaming        game 100%%, lighter idle\n'
         printf '  6) Custom caps\n'
@@ -57,6 +57,11 @@ et_ui_main() {
         printf ' 13) Restore stock values and stop\n'
         printf ' 14) Self-test\n'
         printf ' 15) Open WebUI in browser\n'
+        printf ' 16) Screen / display modes\n'
+        printf ' 17) Tweaks & status (CPU/GPU/RAM/battery/thermal)\n'
+        printf ' 18) Device compatibility check\n'
+        printf ' 19) Optimize now (Smart + auto GPU + auto display)\n'
+        printf ' 20) Updates (check / download / install / auto)\n'
         printf '  0) Exit\n'
         printf '\nchoice> '
         read -r _c || break
@@ -80,6 +85,14 @@ et_ui_main() {
                 et_ui_pause ;;
             14) sh "${_BIN}/et" selftest; et_ui_pause ;;
             15) sh "${_BIN}/et-webui.sh"; et_ui_pause ;;
+            16) et_ui_display ;;
+            17) et_ui_tweaks ;;
+            18) sh "${_BIN}/et-detect.sh" device-check; et_ui_pause ;;
+            19)
+                printf 'Apply Smart profile, auto switching, auto GPU and auto display? [y/N]: '
+                read -r _a
+                case "$_a" in [Yy]*) sh "${_BIN}/et" optimize; et_ui_pause ;; *) printf 'Cancelled.\n'; et_ui_pause ;; esac ;;
+            20) et_ui_update ;;
             0|q|Q) break ;;
             *) ;;
         esac
@@ -157,18 +170,182 @@ et_ui_island() {
     while :; do
         et_ui_clear
         et_ui_header
-        printf 'Dynamic Island (SmartIsland, GPL-3.0)\n\n'
-        printf '  1) Install / repair\n'
-        printf '  2) Open\n'
-        printf '  3) Status\n'
-        printf '  4) Uninstall\n'
+        printf 'Dynamic Island (built-in EnreZ Island)\n\n'
+        printf '  1) Install / repair (bundled, no download)\n'
+        printf '  2) Start\n'
+        printf '  3) Stop\n'
+        printf '  4) Open app\n'
+        printf '  5) Status\n'
+        printf '  6) Uninstall built-in island\n'
+        printf '  7) Install SmartIsland (optional download)\n'
+        printf '  8) Uninstall SmartIsland\n'
         printf '  0) Back\n\nchoice> '
         read -r _c || return
         case "$_c" in
-            1) sh "${_BIN}/et-island.sh" install smartisland; et_ui_pause ;;
-            2) sh "${_BIN}/et-island.sh" open; et_ui_pause ;;
-            3) sh "${_BIN}/et-island.sh" status; et_ui_pause ;;
-            4) sh "${_BIN}/et-island.sh" uninstall; et_ui_pause ;;
+            1) sh "${_BIN}/et-island.sh" install enrez; et_ui_pause ;;
+            2) sh "${_BIN}/et-island.sh" start; et_ui_pause ;;
+            3) sh "${_BIN}/et-island.sh" stop; et_ui_pause ;;
+            4) sh "${_BIN}/et-island.sh" open enrez; et_ui_pause ;;
+            5) sh "${_BIN}/et-island.sh" status; et_ui_pause ;;
+            6) sh "${_BIN}/et-island.sh" uninstall enrez; et_ui_pause ;;
+            7) sh "${_BIN}/et-island.sh" install smartisland; et_ui_pause ;;
+            8) sh "${_BIN}/et-island.sh" uninstall smartisland; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_display() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Screen / display modes\n\n'
+        printf '  1) OLED-like mode on\n'
+        printf '  2) OLED-like mode off\n'
+        printf '  3) Auto display on\n'
+        printf '  4) Auto display off\n'
+        printf '  5) Custom display wizard\n'
+        printf '  6) Night light on\n'
+        printf '  7) Night light off\n'
+        printf '  8) Night light auto\n'
+        printf '  9) Refresh 60 Hz\n'
+        printf ' 10) Refresh 90 Hz\n'
+        printf ' 11) Refresh 120 Hz\n'
+        printf ' 12) Refresh auto\n'
+        printf ' 13) Colour vivid\n'
+        printf ' 14) Colour natural\n'
+        printf ' 15) Colour sRGB\n'
+        printf ' 16) Colour auto\n'
+        printf ' 17) Warm colour 3400 K\n'
+        printf ' 18) Cool colour 5000 K\n'
+        printf ' 19) Colour temperature auto\n'
+        printf ' 20) Animations off\n'
+        printf ' 21) Animations fast (0.5x)\n'
+        printf ' 22) Animations on\n'
+        printf ' 23) Brightness\n'
+        printf ' 24) Status\n'
+        printf ' 25) Restore saved display\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-display.sh" oled on; et_ui_pause ;;
+            2) sh "${_BIN}/et-display.sh" oled off; et_ui_pause ;;
+            3) sh "${_BIN}/et-display.sh" auto on; et_ui_pause ;;
+            4) sh "${_BIN}/et-display.sh" auto off; et_ui_pause ;;
+            5) sh "${_BIN}/et-display.sh" custom; et_ui_pause ;;
+            6) sh "${_BIN}/et-display.sh" night on; et_ui_pause ;;
+            7) sh "${_BIN}/et-display.sh" night off; et_ui_pause ;;
+            8) sh "${_BIN}/et-display.sh" night auto; et_ui_pause ;;
+            9) sh "${_BIN}/et-display.sh" refresh 60; et_ui_pause ;;
+            10) sh "${_BIN}/et-display.sh" refresh 90; et_ui_pause ;;
+            11) sh "${_BIN}/et-display.sh" refresh 120; et_ui_pause ;;
+            12) sh "${_BIN}/et-display.sh" refresh auto; et_ui_pause ;;
+            13) sh "${_BIN}/et-display.sh" color vivid; et_ui_pause ;;
+            14) sh "${_BIN}/et-display.sh" color natural; et_ui_pause ;;
+            15) sh "${_BIN}/et-display.sh" color srgb; et_ui_pause ;;
+            16) sh "${_BIN}/et-display.sh" color auto; et_ui_pause ;;
+            17) sh "${_BIN}/et-display.sh" temp 3400; et_ui_pause ;;
+            18) sh "${_BIN}/et-display.sh" temp 5000; et_ui_pause ;;
+            19) sh "${_BIN}/et-display.sh" temp auto; et_ui_pause ;;
+            20) sh "${_BIN}/et-display.sh" animations off; et_ui_pause ;;
+            21) sh "${_BIN}/et-display.sh" animations fast; et_ui_pause ;;
+            22) sh "${_BIN}/et-display.sh" animations on; et_ui_pause ;;
+            23) printf 'brightness 0-100 (blank = auto)> '; read -r _b; sh "${_BIN}/et-display.sh" set brightness "${_b:-auto}"; et_ui_pause ;;
+            24) sh "${_BIN}/et-display.sh" status; et_ui_pause ;;
+            25) sh "${_BIN}/et-display.sh" restore; et_ui_pause ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_tweaks() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        printf 'Tweaks and live status\n\n'
+        printf '  1) CPU status\n'
+        printf '  2) GPU status\n'
+        printf '  3) GPU mode (auto/max/min/10-100)\n'
+        printf '  4) Vulkan HWUI on/off/status\n'
+        printf '  5) RAM status\n'
+        printf '  6) Free RAM now\n'
+        printf '  7) Trim filesystems (fstrim)\n'
+        printf '  8) ZRAM status\n'
+        printf '  9) Battery status\n'
+        printf ' 10) Thermal status\n'
+        printf ' 11) Thermal relax on/off\n'
+        printf ' 12) Auto switch on/off\n'
+        printf ' 13) Re-apply current profile\n'
+        printf ' 14) Optimize now (Smart + auto GPU + auto display)\n'
+        printf ' 15) Demand detection on/off\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et-cpu.sh" status; et_ui_pause ;;
+            2) sh "${_BIN}/et-gpu.sh" status; et_ui_pause ;;
+            3)
+                printf 'GPU mode [auto/max/min/10-100]: '
+                read -r _m
+                sh "${_BIN}/et" gpu-mode "$_m"; et_ui_pause ;;
+            4)
+                printf 'Vulkan [on/off/status]: '
+                read -r _v
+                sh "${_BIN}/et" vulkan "$_v"; et_ui_pause ;;
+            5) sh "${_BIN}/et-ram.sh" status; et_ui_pause ;;
+            6) sh "${_BIN}/et-ram.sh" free; et_ui_pause ;;
+            7) sh "${_BIN}/et-ram.sh" trim; et_ui_pause ;;
+            8) sh "${_BIN}/et-ram.sh" zram; et_ui_pause ;;
+            9) sh "${_BIN}/et-battery.sh" status; et_ui_pause ;;
+            10) sh "${_BIN}/et-thermal.sh" status; et_ui_pause ;;
+            11)
+                printf 'Thermal relax [on/off/status]: '
+                read -r _r
+                sh "${_BIN}/et-thermal.sh" relax "$_r"; et_ui_pause ;;
+            12)
+                printf 'Auto switch [on/off]: '
+                read -r _a
+                sh "${_BIN}/et" autoswitch "$_a"; et_ui_pause ;;
+            13) sh "${_BIN}/et" apply; et_ui_pause ;;
+            14) sh "${_BIN}/et" optimize; et_ui_pause ;;
+            15)
+                printf 'Demand detection [on/off]: '
+                read -r _d
+                case "$_d" in
+                    on) sh "${_BIN}/et" demand on; et_ui_pause ;;
+                    off) sh "${_BIN}/et" demand off; et_ui_pause ;;
+                    *) printf 'Use on or off.\n'; et_ui_pause ;;
+                esac ;;
+            0) return ;;
+        esac
+    done
+}
+
+et_ui_update() {
+    while :; do
+        et_ui_clear
+        et_ui_header
+        sh "${_BIN}/et" update status
+        printf '\n  1) Check now\n'
+        printf '  2) Download latest ZIP\n'
+        printf '  3) Download and install\n'
+        printf '  4) Auto update check on/off\n'
+        printf '  5) Auto install on/off\n'
+        printf '  6) Status\n'
+        printf '  0) Back\n\nchoice> '
+        read -r _c || return
+        case "$_c" in
+            1) sh "${_BIN}/et" update check; et_ui_pause ;;
+            2) sh "${_BIN}/et" update download; et_ui_pause ;;
+            3) sh "${_BIN}/et" update install; et_ui_pause ;;
+            4)
+                printf 'Auto update [on/off]: '
+                read -r _u
+                sh "${_BIN}/et" update auto "$_u"; et_ui_pause ;;
+            5)
+                printf 'Auto install [on/off]: '
+                read -r _u
+                sh "${_BIN}/et" update install-auto "$_u"; et_ui_pause ;;
+            6) sh "${_BIN}/et" update status; et_ui_pause ;;
             0) return ;;
         esac
     done
@@ -178,7 +355,7 @@ et_ui_iris() {
     while :; do
         et_ui_clear
         et_ui_header
-        printf 'Iris AI (on-demand, no background process)\n\n'
+        printf 'Iris AI (DeepSeek local default, on-demand, no background process)\n\n'
         printf '  1) Setup / change provider\n'
         printf '  2) Chat\n'
         printf '  3) Status\n'
