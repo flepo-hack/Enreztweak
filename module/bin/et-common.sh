@@ -3,7 +3,7 @@
 # shellcheck shell=sh
 
 # shellcheck disable=SC2034
-ET_VERSION="1.3.1"
+ET_VERSION="1.3.2"
 ET_ID="enreztweak"
 # shellcheck disable=SC2034
 ET_NAME="EnreZ Tweaks"

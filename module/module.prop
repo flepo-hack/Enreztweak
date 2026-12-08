@@ -1,7 +1,7 @@
 id=enreztweak
 name=EnreZ Tweaks
-version=1.3.1
-versionCode=13010
+version=1.3.2
+versionCode=13020
 author=EnreZ
 description=Smart CPU/GPU/RAM tuning, reversible debloat, custom/auto display, Apple-like island, DeepSeek-local Iris, island Iris, demand detection, auto update
 updateJson=https://github.com/flepo-hack/Enreztweak/releases/latest/download/update.json

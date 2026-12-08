@@ -40,4 +40,9 @@ set -- $_args
 set +f
 IFS=$OLDIFS
 
-exec sh "$MODDIR/bin/et" api "$_cmd" "$@"
+_out=$(sh "$MODDIR/bin/et" api "$_cmd" "$@" 2>/dev/null)
+_rc=$?
+if [ -z "$_out" ]; then
+    reply 500 "{\"ok\":false,\"message\":\"empty response from et api (cmd=${_cmd}, rc=${_rc})\"}"
+fi
+printf 'Status: 200\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$_out"

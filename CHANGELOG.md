@@ -1,3 +1,12 @@
+## 1.3.2
+
+- Fix `Unexpected end of JSON input` from the local WebUI bridge: the CGI now
+  returns JSON even when `et api` produces no output.
+- WebUI reads the response body as text and reports empty or invalid JSON
+  clearly instead of throwing from `Response.json()`.
+- Local bridge uses GET and marks the CGI executable after copying it.
+- Explicit `Failed to connect to the JNI bridge` message for KernelSU/WebUI X.
+
 ## 1.3.1
 
 - WebUI shows an explicit `Failed to connect to the JNI bridge` error when the

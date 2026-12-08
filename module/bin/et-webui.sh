@@ -30,6 +30,7 @@ TMPWEB="$DATA/webui-$$"
 rm -rf "$TMPWEB" 2>/dev/null || true
 mkdir -p "$TMPWEB" 2>/dev/null || true
 cp -r "$MODDIR/webroot"/. "$TMPWEB"/ 2>/dev/null || true
+chmod 0755 "$TMPWEB/cgi-bin/api" 2>/dev/null || true
 printf '%s\n' "$MODDIR" >"$TMPWEB/.moddir" 2>/dev/null || true
 
 MODDIR="$MODDIR" "$BUSYBOX" httpd -f -p "127.0.0.1:${PORT}" -h "$TMPWEB" &

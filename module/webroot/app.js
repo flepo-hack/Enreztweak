@@ -28,7 +28,7 @@
         const r = await window.ksu.exec(line);
         const out = typeof r === 'string' ? r : (r && (r.stdout || r.output)) || '';
         const j = parseJSON(out);
-        return j || { ok: false, message: out || 'empty response' };
+        return j || { ok: false, message: out || 'Failed to connect to the JNI bridge: empty response' };
       } catch (e) {
         return { ok: false, message: 'Failed to connect to the JNI bridge: ' + String(e) };
       }
@@ -40,8 +40,19 @@
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 120000);
     try {
-      const r = await fetch('/cgi-bin/api?' + q.toString(), { method: 'POST', signal: ctl.signal, cache: 'no-store' });
-      return await r.json();
+      const r = await fetch('/cgi-bin/api?' + q.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: ctl.signal,
+        cache: 'no-store',
+      });
+      const text = (await r.text()).trim();
+      if (!text) {
+        return { ok: false, message: `Empty response from the WebUI bridge (HTTP ${r.status}).` };
+      }
+      const parsed = parseJSON(text);
+      if (parsed) return parsed;
+      return { ok: false, message: `Invalid JSON from the WebUI bridge (HTTP ${r.status}): ${text.slice(0, 300)}` };
     } catch (e) {
       return { ok: false, message: 'Failed to connect to the WebUI bridge: ' + e.message };
     } finally {

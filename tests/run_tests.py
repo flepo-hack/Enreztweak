@@ -331,7 +331,7 @@ def test_update() -> None:
     run_et("update", "install-auto", "on")
     eq("update install auto on", read("data/adb/enreztweak/config.conf").split("AUTO_UPDATE_INSTALL=")[1].split("\n")[0], "1")
     p = run_et("update", "status")
-    contains("update status", p.stdout, "installed=1.3.1")
+    contains("update status", p.stdout, "installed=1.3.2")
     p = run_et("api", "update", "check")
     contains("api update ok", p.stdout, '"ok":true')
 
@@ -742,12 +742,25 @@ def test_cgi() -> None:
     e["QUERY_STRING"] = "token=abc123&cmd=status&args="
     p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
     check("cgi rc", p.returncode == 0, p.stderr[:200])
-    body = p.stdout.split("\r\n\r\n", 1)[-1]
+    body = p.stdout.split("\n\n", 1)[-1]
     try:
         d = json.loads(body)
         check("cgi status json", d.get("ok") is True and d.get("soc") == "SM8550", body[:200])
     except Exception as exc:
         check("cgi status json", False, f"{exc!r} body={body[:200]}")
+
+    empty_mod = TMP / "empty-module"
+    (empty_mod / "bin").mkdir(parents=True, exist_ok=True)
+    e["MODDIR"] = str(empty_mod)
+    e["QUERY_STRING"] = "token=abc123&cmd=status&args="
+    p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
+    body = p.stdout.split("\n\n", 1)[-1]
+    try:
+        d = json.loads(body)
+        check("cgi empty response is json", d.get("ok") is False and "empty response" in d.get("message", ""), body[:200])
+    except Exception as exc:
+        check("cgi empty response is json", False, f"{exc!r} body={body[:200]}")
+    e["MODDIR"] = str(MOD)
 
     e["QUERY_STRING"] = "token=wrong&cmd=status&args="
     p = subprocess.run(["sh", str(MOD / "webroot/cgi-bin/api")], env=e, capture_output=True, text=True, timeout=30)
