@@ -53,8 +53,13 @@ et_status_json() {
     _vulkan=$([ -f "${ET_DATA}/vulkan.on" ] && printf true || printf false)
     _display=$(et_state_get display.mode off)
     _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"display\":\"${_display}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${GPU_MODE}\",\"vulkan\":${_vulkan}}"
-    printf '%s' "${_base%?}${_extra}"
-    printf '\n'
+    _base=$(printf '%s' "$_base" | tr -d '\r' | sed -e 's/[[:space:]]*$//')
+    case "$_base" in *\{*) _base="{${_base#*\{}" ;; esac
+    case "$_base" in
+        *\}) _base=${_base%?} ;;
+        *) _base='{"ok":false' ;;
+    esac
+    printf '%s%s\n' "$_base" "$_extra"
 }
 
 et_cmd_profile() {

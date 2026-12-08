@@ -1,3 +1,12 @@
+## 1.3.3
+
+- Fix invalid status JSON on devices where the detect payload ends with CR
+  or extra whitespace.
+- WebUI JSON parser now extracts the first complete object and accepts
+  multi-line or prefixed output instead of parsing line by line.
+- Status payload is normalized before the extra fields are appended.
+- Regression coverage uses prefixed, pretty-printed JSON.
+
 ## 1.3.2
 
 - Fix `Unexpected end of JSON input` from the local WebUI bridge: the CGI now

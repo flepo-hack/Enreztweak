@@ -11,7 +11,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 const status = {
   ok: true,
-  version: '1.3.2',
+  version: '1.3.3',
   soc: 'SM8550',
   soc_family: 'qcom',
   gpu: 'adreno',
@@ -56,7 +56,7 @@ function stub({ status, packages }) {
     status,
     update: { ok: true, message: 'Update available: 9.9.9' },
     optimize: { ok: true, message: 'Recommended tuning applied: Smart profile, auto switch, auto GPU and auto display.' },
-    report: { ok: true, report: 'EnreZ Tweaks 1.3.2 — compatibility report\nDevice: SM8550\nVerdict: READY' },
+    report: { ok: true, report: 'EnreZ Tweaks 1.3.3 — compatibility report\nDevice: SM8550\nVerdict: READY' },
     log: { ok: true, message: '2026-12-07 [INFO] daemon started\n2026-12-07 [INFO] cpu: profile=smart state=normal cap=70%' },
     'debloat-list': { ok: true, packages },
     'debloat-apply': { ok: true, message: 'Disabled 2 package(s).' },
@@ -90,7 +90,7 @@ function stub({ status, packages }) {
       const m = String(cmd).match(/api\s+'([^']*)'/);
       const c = m ? m[1] : 'status';
       const r = responses[c] || { ok: true, message: 'ok' };
-      return JSON.stringify(r);
+      return 'shell: ok\n' + JSON.stringify(r, null, 2);
     },
   };
   window.__testErrors = [];
