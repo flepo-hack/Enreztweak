@@ -38,29 +38,74 @@ et_status_human() {
 
 et_status_json() {
     et_config_load
-    _base=$(sh "${_BIN}/et-detect.sh" json 2>/dev/null)
-    [ -n "$_base" ] || _base='{"ok":false}'
+    _num() { case "${1:-}" in ''|*[!0-9-]*) printf '0' ;; *) printf '%s' "$1" ;; esac; }
+
+    _soc=$(et_soc_name)
+    _soc_family=$(sh "${_BIN}/et-detect.sh" family 2>/dev/null)
+    _gpu=$(sh "${_BIN}/et-detect.sh" gpu 2>/dev/null)
+    _rom=$(et_rom_name)
+    _root=$(et_root_name)
+    _sdk=$(_num "$(et_android_sdk)")
+    _temp=$(_num "$(et_temp_max)")
+    _bat=$(_num "$(et_battery_pct)")
+    _ram=$(_num "$(et_total_ram_kb)")
+    _free=$(_num "$(et_free_ram_kb)")
+    _profile=${PROFILE:-smart}
+    _eff=$(et_state_get effective.state idle)
+    _cap=$(_num "$(et_state_get effective.cap 0)")
+    _dprof=$(et_device_profile)
+    _panel=$(et_device_panel)
+    _refresh=$(_num "$(et_device_refresh_max)")
+    _slot=$(getprop ro.boot.slot_suffix 2>/dev/null || true)
+    _dynamic=$(getprop ro.boot.dynamic_partitions 2>/dev/null || true)
+    _selinux=$(getenforce 2>/dev/null || true)
 
     _d=$(sh "${_BIN}/et-daemon.sh" status 2>/dev/null)
     case "$_d" in running*) _drun=true ;; *) _drun=false ;; esac
     _font=$([ -r "${ET_DATA}/font.pack" ] && cat "${ET_DATA}/font.pack" || printf none)
     _emoji=$([ -r "${ET_DATA}/emoji.pack" ] && cat "${ET_DATA}/emoji.pack" || printf none)
-    _font=$(printf '%s' "$_font" | et_json_escape)
-    _emoji=$(printf '%s' "$_emoji" | et_json_escape)
     _island=no
     sh "${_BIN}/et-island.sh" status 2>/dev/null | grep -Eq 'own=yes|smartisland=yes' && _island=yes
     _deb=$(sh "${_BIN}/et-debloat.sh" status 2>/dev/null | head -n 1)
     _vulkan=$([ -f "${ET_DATA}/vulkan.on" ] && printf true || printf false)
-    _display=$(printf '%s' "$(et_state_get display.mode off)" | et_json_escape)
-    _gpu_mode=$(printf '%s' "${GPU_MODE:-auto}" | et_json_escape)
-    _extra=",\"enabled\":$([ "$ENABLED" = "1" ] && printf true || printf false),\"daemon_running\":${_drun},\"font\":\"${_font}\",\"emoji\":\"${_emoji}\",\"island\":\"${_island}\",\"display\":\"${_display}\",\"debloat\":\"$(printf '%s' "$_deb" | et_json_escape)\",\"thermal_guard\":$([ "${THERMAL_GUARD}" = "1" ] && printf true || printf false),\"auto_switch\":$([ "${AUTO_SWITCH}" = "1" ] && printf true || printf false),\"gpu_mode\":\"${_gpu_mode}\",\"vulkan\":${_vulkan}}"
-    _base=$(printf '%s' "$_base" | tr -d '\r\n' | sed -e 's/[[:space:]]*$//')
-    case "$_base" in *\{*) _base="{${_base#*\{}" ;; esac
-    case "$_base" in
-        *\}) _base=${_base%?} ;;
-        *) _base='{"ok":false' ;;
-    esac
-    printf '%s%s\n' "$_base" "$_extra"
+    _display=$(et_state_get display.mode off)
+    _gpu_mode=${GPU_MODE:-auto}
+
+    printf '{"ok":true,"version":%s,"soc":%s,"soc_family":%s,"gpu":%s,"rom":%s,"device_profile":%s,"panel":%s,"refresh_max":%s,"root":%s,"sdk":%s,"temp":%s,"battery":%s,"ram_kb":%s,"free_kb":%s,"profile":%s,"effective":%s,"cap":%s,"slot":%s,"dynamic":%s,"selinux":%s,"clusters":[' \
+        "$(et_json_str "$ET_VERSION")" "$(et_json_str "$_soc")" "$(et_json_str "$_soc_family")" "$(et_json_str "$_gpu")" \
+        "$(et_json_str "$_rom")" "$(et_json_str "$_dprof")" "$(et_json_str "$_panel")" "$_refresh" \
+        "$(et_json_str "$_root")" "$_sdk" "$_temp" "$_bat" "$_ram" "$_free" \
+        "$(et_json_str "$_profile")" "$(et_json_str "$_eff")" "$_cap" \
+        "$(et_json_str "$_slot")" "$(et_json_str "$_dynamic")" "$(et_json_str "$_selinux")"
+
+    _first=1
+    _cpu_summary=$(sh "${_BIN}/et-detect.sh" clusters 2>/dev/null)
+    for _line in $_cpu_summary; do
+        _oldifs=$IFS
+        IFS='|'
+        set -- $_line
+        IFS=$_oldifs
+        _cl=${1:-}; _cpus=${2:-}; _gov=${3:-}; _min=$(_num "${4:-0}"); _max=$(_num "${5:-0}"); _cur=$(_num "${6:-0}")
+        [ "$_first" = 0 ] && printf ','
+        _first=0
+        printf '{"name":%s,"cpus":%s,"governor":%s,"min":%s,"max":%s,"cur":%s}' \
+            "$(et_json_str "$_cl")" "$(et_json_str "$_cpus")" "$(et_json_str "$_gov")" "$_min" "$_max" "$_cur"
+    done
+    printf '],"gpu_nodes":['
+    _first=1
+    _gpu_nodes=$(sh "${_BIN}/et-detect.sh" gpu-paths 2>/dev/null)
+    for _p in $_gpu_nodes; do
+        [ "$_first" = 0 ] && printf ','
+        _first=0
+        printf '%s' "$(et_json_str "$_p")"
+    done
+    printf '],"enabled":%s,"daemon_running":%s,"font":%s,"emoji":%s,"island":%s,"display":%s,"debloat":%s,"thermal_guard":%s,"auto_switch":%s,"gpu_mode":%s,"vulkan":%s}\n' \
+        "$([ "${ENABLED:-1}" = "1" ] && printf true || printf false)" "$_drun" \
+        "$(et_json_str "$_font")" "$(et_json_str "$_emoji")" "$(et_json_str "$_island")" \
+        "$(et_json_str "$_display")" "$(et_json_str "$_deb")" \
+        "$([ "${THERMAL_GUARD:-1}" = "1" ] && printf true || printf false)" \
+        "$([ "${AUTO_SWITCH:-1}" = "1" ] && printf true || printf false)" \
+        "$(et_json_str "$_gpu_mode")" "$_vulkan"
 }
 
 et_cmd_profile() {

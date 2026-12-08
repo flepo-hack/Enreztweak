@@ -1,3 +1,12 @@
+## 1.3.6
+
+- Rebuild the status JSON directly from escaped fields instead of splicing
+  the detect payload. This removes the malformed boundary that caused
+  `Invalid JSON from the WebUI bridge`.
+- Escape every string field, including cluster names and governors.
+- Keep numeric fields numeric with a safe fallback.
+- Reject incomplete status objects in the WebUI instead of rendering undefined.
+
 ## 1.3.5
 
 - Smart normal cap is now 85% (one-time migration from the old 70% default).
