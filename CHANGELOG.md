@@ -1,3 +1,10 @@
+## 1.3.1
+
+- WebUI shows an explicit `Failed to connect to the JNI bridge` error when the
+  KernelSU/WebUI X bridge is missing or throws, instead of a vague token error.
+- Local WebUI bridge failures are labelled separately.
+- Reproducible module ZIP builds (fixed timestamps).
+
 ## 1.3.0
 
 - Magisk Action now opens the WebUI in an external browser window. The numeric

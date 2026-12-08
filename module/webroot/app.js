@@ -19,6 +19,8 @@
     return null;
   }
 
+  const JNI_BRIDGE_ERROR = 'Failed to connect to the JNI bridge. Open the module from KernelSU/WebUI X, or use Magisk Action -> WebUI.';
+
   async function bridge(cmd, ...args) {
     if (window.ksu && typeof window.ksu.exec === 'function') {
       const line = `sh ${shq(MODDIR + '/bin/et')} api ${shq(cmd)}` + args.map((a) => ' ' + shq(a)).join('');
@@ -28,11 +30,11 @@
         const j = parseJSON(out);
         return j || { ok: false, message: out || 'empty response' };
       } catch (e) {
-        return { ok: false, message: String(e) };
+        return { ok: false, message: 'Failed to connect to the JNI bridge: ' + String(e) };
       }
     }
     if (!TOKEN) {
-      return { ok: false, message: 'No WebUI token. Open this page from the module Action button.' };
+      return { ok: false, message: JNI_BRIDGE_ERROR };
     }
     const q = new URLSearchParams({ token: TOKEN, cmd, args: args.join('\x1f') });
     const ctl = new AbortController();
@@ -41,7 +43,7 @@
       const r = await fetch('/cgi-bin/api?' + q.toString(), { method: 'POST', signal: ctl.signal, cache: 'no-store' });
       return await r.json();
     } catch (e) {
-      return { ok: false, message: 'bridge: ' + e.message };
+      return { ok: false, message: 'Failed to connect to the WebUI bridge: ' + e.message };
     } finally {
       clearTimeout(timer);
     }

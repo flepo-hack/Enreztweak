@@ -38,10 +38,10 @@ Requirements:
 - An unlocked bootloader is normally required to root. This voids warranties.
 - No custom kernel is required. A custom kernel can expose more OPPs.
 
-1. Download [EnreZ-Tweaks-1.3.0.zip](EnreZ-Tweaks-1.3.0.zip) from this repository, or from Releases.
+1. Download [EnreZ-Tweaks-1.3.1.zip](EnreZ-Tweaks-1.3.1.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `7599aa73e33e6d19973b692ef33f7886ed1102e196842ee852e0b7797ed2a35d`
+SHA-256: `87354c06e8e437446906f07988f58ce22962788218f2735ebb557b7ff93b266f`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 
@@ -273,7 +273,7 @@ See [docs/SAFETY.md](docs/SAFETY.md).
 ```sh
 (cd tests && npm ci)       # once, for the headless WebUI test
 sh tools/verify.sh         # shellcheck + offline tests + WebUI + build
-sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.0.zip + SHA256SUMS
+sh tools/build.sh          # dist/EnreZ-Tweaks-1.3.1.zip + SHA256SUMS
 sh tools/build-island.sh   # rebuild island APK (needs JDK 17 + Android SDK 34)
 tools/convert-apple-emoji.sh AppleColorEmoji.ttc AndroidColorEmoji.ttf
 python3 tests/run_tests.py # 200+ offline assertions against a fake root

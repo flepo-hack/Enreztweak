@@ -1,7 +1,7 @@
 {
-  "version": "1.3.0",
-  "versionCode": 13000,
+  "version": "1.3.1",
+  "versionCode": 13010,
   "zipUrl": "https://github.com/flepo-hack/Enreztweak/releases/latest/download/EnreZ-Tweaks.zip",
-  "changelog": "https://raw.githubusercontent.com/flepo-hack/Enreztweak/v1.3.0/CHANGELOG.md",
-  "sha256": "7599aa73e33e6d19973b692ef33f7886ed1102e196842ee852e0b7797ed2a35d"
+  "changelog": "https://raw.githubusercontent.com/flepo-hack/Enreztweak/v1.3.1/CHANGELOG.md",
+  "sha256": "87354c06e8e437446906f07988f58ce22962788218f2735ebb557b7ff93b266f"
 }
