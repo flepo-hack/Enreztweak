@@ -41,7 +41,7 @@ Requirements:
 1. Download [EnreZ-Tweaks-1.3.1.zip](EnreZ-Tweaks-1.3.1.zip) from this repository, or from Releases.
 2. Magisk → Modules → Install from storage → pick the ZIP.
 
-SHA-256: `87354c06e8e437446906f07988f58ce22962788218f2735ebb557b7ff93b266f`
+SHA-256: `282f7b44204266e1646a959f33022b9155a358e4b6c2e194bc9ec2ea5f856e92`
 3. Reboot.
 4. Magisk → Modules → EnreZ Tweaks → **Action**.
 

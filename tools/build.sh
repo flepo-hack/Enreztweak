@@ -61,8 +61,8 @@ import zipfile
 out, root = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for dirpath, dirnames, files in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in (".git",)]
-        for name in files:
+        dirnames[:] = sorted(d for d in dirnames if d not in (".git",))
+        for name in sorted(files):
             if name == ".DS_Store":
                 continue
             full = os.path.join(dirpath, name)
